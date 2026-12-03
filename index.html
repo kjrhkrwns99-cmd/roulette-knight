@@ -179,6 +179,19 @@ button{font-family:inherit;cursor:pointer;touch-action:manipulation}
 #log .ln.gold{color:#ffd24a}
 #log .ln.poison{color:#8ff0a4}
 
+/* ---------- desktop side info ---------- */
+.side-info{display:none}
+.side-info .si-card{
+  display:flex;flex-direction:column;gap:6px;padding:12px 13px;border-radius:14px;
+  background:linear-gradient(180deg,rgba(42,19,70,.85),rgba(18,8,34,.9));
+  border:1px solid rgba(160,92,255,.28);
+}
+.side-info .si-title{font-size:10px;font-weight:900;letter-spacing:.12em;color:#ffd24a}
+.side-info .si-row{display:flex;align-items:baseline;gap:6px;font-size:11px;color:#cbb9ea;font-weight:700}
+.side-info .si-row b{margin-left:auto;color:#fff;font-weight:900;font-size:11.5px}
+.side-info .si-tip{font-size:10.5px;line-height:1.5;color:#a897c4;font-weight:600}
+.side-info .si-tip b{color:#ffd24a}
+
 /* ---------- damage popups ---------- */
 #fx{position:fixed;inset:0;pointer-events:none;z-index:45;overflow:hidden}
 .pop{
@@ -373,10 +386,11 @@ button{font-family:inherit;cursor:pointer;touch-action:manipulation}
     column-gap:30px;row-gap:6px;padding-top:8px;padding-bottom:4px;align-content:center;
   }
   #hud{grid-area:hud;align-self:end;justify-self:center;width:100%;max-width:700px}
-  #stage{grid-area:stage;width:100%;max-width:700px;height:320px;justify-self:center;align-self:end}
+  #stage{grid-area:stage;width:100%;max-width:700px;height:312px;justify-self:center;align-self:end}
   #wheelHead{grid-area:wheelhead;justify-self:center;width:100%;max-width:700px}
   #wheelZone{grid-area:wheel;align-self:stretch;height:392px;min-height:0}
   #sideCol{grid-area:side;align-self:center;width:100%}
+  .side-info{display:flex;flex-direction:column;gap:8px;margin-top:4px}
   #log{height:26px}
   #statRow{grid-template-columns:repeat(2,1fr)}
   .stat b{font-size:15px}
@@ -440,6 +454,20 @@ button{font-family:inherit;cursor:pointer;touch-action:manipulation}
       <div class="stat"><span>보호막</span><b id="shieldVal">0</b></div>
     </div>
     <div id="log"></div>
+    <div id="sideInfo" class="side-info">
+      <div class="si-card">
+        <div class="si-title">전장 정보</div>
+        <div class="si-row">현재 보스<b id="siBoss">-</b></div>
+        <div class="si-row">보스 공격력<b id="siAtk">-</b></div>
+        <div class="si-row">다음 상대<b id="siNext">-</b></div>
+        <div class="si-row">룰렛 칸 / 유물<b id="siWheel">-</b></div>
+      </div>
+      <div class="si-card">
+        <div class="si-title">TIP</div>
+        <div class="si-tip">✖️ <b>배수 칸</b>은 중첩된다. 두세 번 모은 뒤 <b>강타(45)</b>나 <b>폭발(65)</b>을 노려라.</div>
+        <div class="si-tip">🛡️ <b>방패</b>를 쌓으면 보스 반격을 흡수한다. 반격이 아플 때 사 두자.</div>
+      </div>
+    </div>
   </aside>
 </div>
 
@@ -1537,6 +1565,7 @@ function renderEnemy(){
   if(S.shield > 0) parts.push({ t: '🛡️ 보호막 ' + S.shield, c: '#8fc9ff' });
   STG.setStatus(parts);
   STG.setDots(S.burn, S.poison);
+  renderSideInfo();
 }
 
 function renderPlayer(){
@@ -1585,8 +1614,18 @@ function renderRelics(){
   }).join('');
 }
 
+function renderSideInfo(){
+  var el = document.getElementById('siBoss');
+  if(!el) return;
+  el.textContent = S.enemy ? S.enemy.name + ' (HP ' + fmt(S.enemy.hp) + ')' : '-';
+  document.getElementById('siAtk').textContent = S.enemy ? '-' + S.enemy.atk : '-';
+  var nb = bossFor(S.round + 1);
+  document.getElementById('siNext').textContent = nb.name;
+  document.getElementById('siWheel').textContent = S.wheel.length + ' / ' + S.relics.length;
+}
+
 function renderAll(){
-  renderHud(); renderEnemy(); renderPlayer(); renderStats(); renderRelics(); renderLog(); draw();
+  renderHud(); renderEnemy(); renderPlayer(); renderStats(); renderRelics(); renderLog(); renderSideInfo(); draw();
 }
 
 /* =========================================================
