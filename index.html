@@ -397,6 +397,25 @@ button{font-family:inherit;cursor:pointer;touch-action:manipulation}
   .stat span{font-size:9.5px}
   #sideCol .rc{font-size:10px}
 }
+
+/* Event-driven combat marks; graphical only and never intercept game input. */
+.runeFx{position:absolute;width:0;height:0;pointer-events:none;color:var(--fxc)}
+.runeFx i,.runeFx b,.runeFx em{position:absolute;display:block;pointer-events:none}
+.runeFx i{left:-26px;top:-26px;width:52px;height:52px;background:currentColor;mask:var(--glyph) center/contain no-repeat;-webkit-mask:var(--glyph) center/contain no-repeat;animation:runeIcon 660ms both}
+.runeFx b{left:-28px;top:-28px;width:56px;height:56px;box-sizing:border-box;border:2px solid currentColor;border-radius:50%;box-shadow:0 0 12px currentColor;animation:runeRing 570ms both}
+.runeFx em{left:-3px;top:-3px;width:6px;height:6px;border-radius:var(--fshape,2px);background:currentColor;box-shadow:0 0 8px currentColor;animation:runeShard 670ms cubic-bezier(.12,.7,.25,1) both}
+.runeFx--slash b,.runeFx--heavy b{border-color:transparent currentColor currentColor transparent;border-radius:100%;width:72px;height:32px;left:-36px;top:-16px}
+.runeFx--heavy b,.runeFx--blast b,.runeFx--jackpot b{border-width:4px}
+.runeFx--shield b,.runeFx--block b{border-radius:35% 35% 50% 50%;border-style:double;height:72px;top:-36px}
+.runeFx--respin b,.runeFx--mult b{border-style:dashed}
+.runeFx--poison b,.runeFx--fire b{border:1px dotted currentColor}
+.runeFx--stone b{border-radius:8%;border-style:dashed}
+.runeFx--dragon b{border-radius:60% 35% 60% 35%;border-width:3px}
+@keyframes runeIcon{0%{transform:scale(.35) rotate(-13deg);opacity:0}21%{transform:scale(1.06);opacity:.95}100%{transform:translateY(-19px) scale(.77);opacity:0}}
+@keyframes runeRing{0%{transform:scale(.26) rotate(-24deg);opacity:.98}100%{transform:scale(var(--reach,1.75)) rotate(21deg);opacity:0}}
+@keyframes runeShard{0%{transform:scale(.55);opacity:0}15%{opacity:.98}100%{transform:translate(var(--dx),var(--dy)) rotate(var(--rr)) scale(.48);opacity:0}}
+@media (prefers-reduced-motion:reduce){.runeFx em,.runeFx b{display:none}.runeFx i{animation:none;opacity:.78}}
+
 </style>
 </head>
 <body>
@@ -472,6 +491,52 @@ button{font-family:inherit;cursor:pointer;touch-action:manipulation}
 </div>
 
 <div id="fx"></div>
+<!--
+Lucide SVG glyphs: https://github.com/lucide-icons/lucide/tree/main/icons
+ISC License
+
+Copyright (c) 2026 Lucide Icons and Contributors
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+---
+
+The following Lucide icons are derived from the Feather project:
+
+airplay, alert-circle, alert-octagon, alert-triangle, aperture, arrow-down-circle, arrow-down-left, arrow-down-right, arrow-down, arrow-left-circle, arrow-left, arrow-right-circle, arrow-right, arrow-up-circle, arrow-up-left, arrow-up-right, arrow-up, at-sign, calendar, cast, check, chevron-down, chevron-left, chevron-right, chevron-up, chevrons-down, chevrons-left, chevrons-right, chevrons-up, circle, clipboard, clock, code, columns, command, compass, corner-down-left, corner-down-right, corner-left-down, corner-left-up, corner-right-down, corner-right-up, corner-up-left, corner-up-right, crosshair, database, divide-circle, divide-square, dollar-sign, download, external-link, feather, frown, hash, headphones, help-circle, info, italic, key, layout, life-buoy, link-2, link, loader, lock, log-in, log-out, maximize, meh, minimize, minimize-2, minus-circle, minus-square, minus, monitor, moon, more-horizontal, more-vertical, move, music, navigation-2, navigation, octagon, pause-circle, percent, plus-circle, plus-square, plus, power, radio, rss, search, server, share, shopping-bag, sidebar, smartphone, smile, square, table-2, tablet, target, terminal, trash-2, trash, triangle, tv, type, upload, x-circle, x-octagon, x-square, x, zoom-in, zoom-out
+
+The MIT License (MIT) (for the icons listed above)
+
+Copyright (c) 2013-present Cole Bemis
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
 <div id="toast"></div>
 
 <div id="placeBar" class="hidden"></div>
@@ -1675,11 +1740,62 @@ function toast(text, ms){
 /* =========================================================
    damage / effects
    ========================================================= */
-function hitEnemy(amount, color, sub, big){
+
+/* Lucide SVG glyphs (lucide-icons/lucide, ISC). License notice in this HTML. */
+var RuneFX = (function(){
+  var glyphs = {"swords":"<svg\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"white\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"m13 19 6-6\" />\n  <path d=\"M14.5 17.5 3.586 6.586A2 2 0 0 1 3 5.172V3h2.172a2 2 0 0 1 1.414.586L17.5 14.5\" />\n  <path d=\"m14.828 6.172 2.586-2.586A2 2 0 0 1 18.828 3H21v2.172a2 2 0 0 1-.586 1.414l-2.586 2.586\" />\n  <path d=\"m16 16 4 4\" />\n  <path d=\"m19 21 2-2\" />\n  <path d=\"m5 14 4 4\" />\n  <path d=\"m5 21-2-2\" />\n  <path d=\"M7.5 16.5 4 20\" />\n</svg>","flame":"<svg\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"white\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4\" />\n</svg>","shield":"<svg\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"white\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\" />\n</svg>","coins":"<svg\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"white\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M13.744 17.736a6 6 0 1 1-7.48-7.48\" />\n  <path d=\"M15 6h1v4\" />\n  <path d=\"m6.134 14.768.866-.5 2 3.464\" />\n  <circle cx=\"16\" cy=\"8\" r=\"6\" />\n</svg>","zap":"<svg\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"white\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z\" />\n</svg>","skull":"<svg\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"white\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"m12.5 17-.5-1-.5 1z\" />\n  <path d=\"M15 22a1 1 0 0 0 1-1v-1a2 2 0 0 0 1.56-3.25 8 8 0 1 0-11.12 0A2 2 0 0 0 8 20v1a1 1 0 0 0 1 1z\" />\n  <circle cx=\"15\" cy=\"12\" r=\"1\" />\n  <circle cx=\"9\" cy=\"12\" r=\"1\" />\n</svg>","bomb":"<svg\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"white\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <circle cx=\"11\" cy=\"13\" r=\"9\" />\n  <path d=\"M14.35 4.65 16.3 2.7a2.41 2.41 0 0 1 3.4 0l1.6 1.6a2.4 2.4 0 0 1 0 3.4l-1.95 1.95\" />\n  <path d=\"m22 2-1.5 1.5\" />\n</svg>","sparkles":"<svg\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"white\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z\" />\n  <path d=\"M20 2v4\" />\n  <path d=\"M22 4h-4\" />\n  <circle cx=\"4\" cy=\"20\" r=\"2\" />\n</svg>","repeat-2":"<svg\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"white\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"m2 9 3-3 3 3\" />\n  <path d=\"M13 18H7a2 2 0 0 1-2-2V6\" />\n  <path d=\"m22 15-3 3-3-3\" />\n  <path d=\"M11 6h6a2 2 0 0 1 2 2v10\" />\n</svg>","gem":"<svg\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"white\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M10.5 3 8 9l4 13 4-13-2.5-6\" />\n  <path d=\"M17 3a2 2 0 0 1 1.6.8l3 4a2 2 0 0 1 .013 2.382l-7.99 10.986a2 2 0 0 1-3.247 0l-7.99-10.986A2 2 0 0 1 2.4 7.8l2.998-3.997A2 2 0 0 1 7 3z\" />\n  <path d=\"M2 9h20\" />\n</svg>"};
+  var profiles = {
+ slash:['swords','#b7e5ff',8,44,'arc'], heavy:['swords','#ffd58d',12,65,'arc'],
+ fire:['flame','#ff8753',12,65,'rise'], poison:['skull','#91efa4',11,48,'rise'],
+ blast:['bomb','#ffad6c',14,68,'burst'], coin:['coins','#ffd76d',10,50,'rise'],
+ respin:['repeat-2','#d2aaff',10,48,'spin'], mult:['zap','#e6aaff',12,52,'rise'],
+ shield:['shield','#9edaff',10,52,'spin'], block:['shield','#aff4ff',8,45,'arc'],
+ gem:['gem','#79f7e9',10,53,'burst'], jackpot:['sparkles','#fff0a1',18,79,'burst'],
+ miss:['coins','#debb8a',6,32,'rise'], clear:['sparkles','#a1f8b1',14,63,'burst'],
+ slime:['skull','#e2a8ff',9,44,'rise'], stone:['gem','#c5b9ff',12,57,'burst'],
+ dragon:['flame','#ff6469',15,76,'arc']
+};
+  var urls={};
+  Object.keys(glyphs).forEach(function(k){urls[k]='url("data:image/svg+xml,'+encodeURIComponent(glyphs[k])+'")';});
+  function play(type,where){
+    var p=profiles[type]; if(!p)return;
+    var host=$('#fx'), target=where==='wheel'?wheelBox:$('#stage');
+    if(!host||!target)return;
+    var r=target.getBoundingClientRect(); if(r.width<1||r.height<1)return;
+    var layer=document.createElement('span');
+    layer.className='runeFx runeFx--'+type;
+    layer.setAttribute('aria-hidden','true');
+    layer.style.left=(r.left+r.width*(where==='boss'?.72:where==='hero'?.24:.5))+'px';
+    layer.style.top=(r.top+r.height*(where==='wheel'?.19:where==='sky'?.25:.46))+'px';
+    layer.style.setProperty('--fxc',p[1]);
+    layer.style.setProperty('--glyph',urls[p[0]]);
+    layer.style.setProperty('--reach',p[3]/29);
+    if(p[4]==='rise')layer.style.setProperty('--fshape','50%');
+    layer.append(document.createElement('b'),document.createElement('i'));
+    var lite=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    for(var n=0;!lite&&n<p[2];n++){
+      var part=document.createElement('em');
+      var t=n/Math.max(1,p[2]-1), rad=p[3]*(.63+.37*((n%3)/2));
+      var angle=p[4]==='rise'?(-Math.PI*.91+t*Math.PI*.82):p[4]==='arc'?(-Math.PI*.76+t*Math.PI*1.08):t*Math.PI*2+(p[4]==='spin'?.4:0);
+      part.style.setProperty('--dx',Math.round(Math.cos(angle)*rad)+'px');
+      part.style.setProperty('--dy',Math.round(Math.sin(angle)*rad)+'px');
+      part.style.setProperty('--rr',(n%2?1:-1)*(n*23+45)+'deg');
+      part.style.animationDelay=(n%4*14)+'ms'; layer.appendChild(part);
+    }
+    var previous=host.querySelectorAll('.runeFx');
+    if(previous.length>=4)previous[0].remove();
+    host.appendChild(layer);
+    setTimeout(function(){layer.remove();},760);
+  }
+  return {play:play};
+})();
+
+function hitEnemy(amount, color, sub, big, effect){
   amount = Math.max(1, Math.round(amount));
   S.enemy.hp = Math.max(0, S.enemy.hp - amount);
   S.dealt += amount;
   hitEnemyFx(amount, color, sub, big);
+  if(effect)RuneFX.play(effect,'boss');
   renderEnemy();
 }
 
@@ -1718,7 +1834,7 @@ function dealDamage(base, kind){
   if(mult > 1) SFX.mult();
   renderStats();
   return STG.attack(kind || 'slash').then(function(){
-    hitEnemy(total, mult > 1 ? '#ffd24a' : '#ff6b9d', bits.join(' '), total >= 100);
+    hitEnemy(total, mult > 1 ? '#ffd24a' : '#ff6b9d', bits.join(' '), total >= 100, kind === 'bomb' ? 'blast' : (kind || 'slash'));
     return total;
   });
 }
@@ -1755,6 +1871,7 @@ function resolveEffect(idx, depth){
   if(d.type === 'coin'){
     var amount = d.gold + (S.relics.indexOf('coingain') >= 0 ? 2 : 0);
     STG.coins();
+    RuneFX.play('coin','hero');
     popup('+' + amount + 'G', '#ffd24a', '🪙 ' + d.name, { px: 0.32, py: 0.56 });
     gainGold(amount);
     renderEnemy();
@@ -1765,6 +1882,7 @@ function resolveEffect(idx, depth){
     S.spins += d.spins;
     if(d.combo) S.combo += d.combo;
     if(S.relics.indexOf('respin_gold') >= 0) gainGold(3, true);
+    RuneFX.play('respin','wheel');
     SFX.zap();
     popup('+' + d.spins + ' 스핀', '#b388ff', d.combo ? '연쇄! 콤보 +' + d.combo : '무료 스핀', { el: wheelBox });
     log('⚡ 재회전 — 스핀 +' + d.spins + ' (남은 ' + S.spins + ')', 'big');
@@ -1775,6 +1893,7 @@ function resolveEffect(idx, depth){
   if(d.type === 'mult'){
     var v = d.mult + (S.relics.indexOf('multup') >= 0 ? 1 : 0);
     S.mult *= v;
+    RuneFX.play('mult','hero');
     SFX.mult();
     STG.aura(d.mult >= 3 ? '#c07bff' : '#ffd24a', 900);
     popup('×' + (Math.round(S.mult*100)/100), '#ff6cb0', '다음 타격 배수!', { el: wheelBox });
@@ -1786,6 +1905,7 @@ function resolveEffect(idx, depth){
   if(d.type === 'poison'){
     return STG.attack('poison').then(function(){
       S.poison += d.poison;
+      RuneFX.play('poison','boss');
       SFX.poison();
       popup('독 +' + d.poison, '#8ff0a4', '☠️ 매 스핀 지속 피해', { px: 0.32, py: 0.52 });
       log('☠️ 독 +' + d.poison + ' (매 스핀 ' + S.poison + ' 피해)', 'poison');
@@ -1796,13 +1916,14 @@ function resolveEffect(idx, depth){
 
   if(d.type === 'shield'){
     S.shield += d.shield;
+    RuneFX.play('shield','hero');
     SFX.shield();
     STG.barrierFx();
     popup('+' + d.shield, '#8fc9ff', '🛡️ 보호막', { px: 0.32, py: 0.54 });
     log('🛡️ 보호막 +' + d.shield + ' (지금 ' + S.shield + ')');
     renderEnemy(); renderStats();
     if(S.relics.indexOf('shieldbash') >= 0){
-      return sleep(150).then(function(){ hitEnemy(d.shield, '#8fc9ff', '방패 강타'); return sleep(200); });
+      return sleep(150).then(function(){ hitEnemy(d.shield, '#8fc9ff', '방패 강타', false, 'block'); return sleep(200); });
     }
     return sleep(260);
   }
@@ -1815,9 +1936,10 @@ function resolveEffect(idx, depth){
     if(dm > 0){
       var total = Math.round(dm * S.mult * comboMult());
       S.mult = 1; S.combo = Math.min(S.combo + 1, 15);
-      hitEnemy(total, '#4de3e3', '💎');
+      hitEnemy(total, '#4de3e3', '💎', false, 'gem');
       renderStats();
     } else {
+      RuneFX.play('miss','hero');
       popup('0', '#4de3e3', '골드가 부족…', { px: 0.32, py: 0.5 });
     }
     return sleep(300);
@@ -1826,17 +1948,19 @@ function resolveEffect(idx, depth){
   if(d.type === 'jackpot'){
     if(Math.random() < 0.25){
       SFX.jackpot();
+      RuneFX.play('jackpot','sky');
       var jd = Math.round(40 * S.mult * comboMult() * 4);
       S.mult = 1; S.combo = Math.min(S.combo + 1, 15);
       STG.aura('#ffd24a', 900);
       popup('JACKPOT!', '#ffd24a', '🎰 ×4 대박', { big: true, crit: true, px: 0.5, py: 0.44 });
       log('🎰 잭팟! ×4 대박', 'big');
       return sleep(240).then(function(){ return STG.attack('bomb'); }).then(function(){
-        hitEnemy(jd, '#ffd24a', '×4', true);
+        hitEnemy(jd, '#ffd24a', '×4', true, 'blast');
         renderStats();
         return sleep(240);
       });
     }
+    RuneFX.play('miss','wheel');
     popup('꽝…', '#ffd24a', '+6G 위로금', { el: wheelBox });
     log('🎰 잭팟 꽝 — 위로 +6G', 'gold');
     gainGold(6, true);
@@ -1851,6 +1975,7 @@ function resolveSlot(idx, depth){
   var d = CHIP_DEFS[key];
   if(!d) return Promise.resolve();
   if(d.type === 'bomb'){
+    RuneFX.play('blast','wheel');
     popup('💣', '#ff8a3d', '양옆 칸 동시 발동!', { el: wheelBox });
     log('💣 양옆 폭탄 — 인접 칸 발동!', 'big');
     SFX.zap();
@@ -1872,7 +1997,7 @@ function tickStatuses(){
     var pd = S.poison * (S.relics.indexOf('toxin') >= 0 ? 2 : 1);
     log('☠️ 독 ' + pd + ' 피해', 'poison');
     SFX.poison();
-    hitEnemy(pd, '#8ff0a4', '☠️ 독');
+    hitEnemy(pd, '#8ff0a4', '☠️ 독', false, 'poison');
     chain = chain.then(function(){ return sleep(420); });
   }
   return chain.then(function(){
@@ -1880,7 +2005,7 @@ function tickStatuses(){
       var bd = S.burn;
       SFX.poison();
       S.burn = Math.floor(S.burn * 0.5);
-      hitEnemy(bd, '#ffb066', '🔥 화상');
+      hitEnemy(bd, '#ffb066', '🔥 화상', false, 'fire');
       renderEnemy();
       return sleep(380);
     }
@@ -1966,6 +2091,7 @@ function counterAttack(){
   return STG.bossAttack(dmg > 0 ? 'hit' : 'block').then(function(){
     if(absorbed > 0){
       STG.dmgHero(absorbed, 'block');
+      RuneFX.play('block','hero');
       popup('BLOCK', '#8fc9ff', '-' + absorbed + ' 흡수', { px: 0.26, py: 0.42 });
       log('🛡️ 보호막이 ' + absorbed + ' 막음');
       SFX.shield();
@@ -1973,6 +2099,7 @@ function counterAttack(){
     if(dmg > 0){
       S.hp = Math.max(0, S.hp - dmg);
       STG.dmgHero(dmg, 'hit');
+      RuneFX.play(e.img==='dragon'?'dragon':e.img==='slime'?'slime':'stone','hero');
       popup('-' + dmg, '#ff5a6e', '반격', { px: 0.26, py: 0.42 });
       SFX.hurt();
       log('💢 ' + e.name + '의 반격 -' + dmg);
@@ -1991,6 +2118,7 @@ function roundWin(){
   S.gold += bonus;
   return STG.bossDie().then(function(){
     SFX.win();
+    RuneFX.play('clear','sky');
     popup('CLEAR!', '#5cf08a', '남은 스핀 ' + S.spins + ' ×3G = +' + perSpin + 'G', { el: wheelBox, big: true, rot: -6 });
     log('🏆 ROUND ' + S.round + ' 클리어! 보너스 +' + bonus + 'G', 'big');
     renderHud();
