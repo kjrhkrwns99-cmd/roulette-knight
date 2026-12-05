@@ -98,6 +98,13 @@ button{font-family:inherit;cursor:pointer;touch-action:manipulation}
   background:linear-gradient(180deg,#ff6a8f,#ff2e88 40%,#c00f4c);
   box-shadow:0 0 9px rgba(255,46,136,.75);transition:width .35s cubic-bezier(.2,.9,.25,1);
 }
+.bp-bar #bossTrail{position:absolute;inset:0 auto 0 0;background:#ffcb98;
+  box-shadow:none;transition:width .48s .12s ease-out}
+.bp-bar #bossTrail[hidden]{display:none}
+.bp-bar #bossTrail.snap{transition:none}
+.bp-bar #bossBar{position:relative}
+.impact-hp .bp-bar #bossBar{transition-duration:.15s}
+@media(prefers-reduced-motion:reduce){.bp-bar #bossTrail,.impact-hp .bp-bar #bossBar,.bp-bar #bossBar{transition:none}}
 .bp-bar b{
   position:absolute;right:4px;top:50%;transform:translateY(-50%);
   font-size:7.5px;font-weight:900;color:#ffe9f2;text-shadow:0 1px 3px #000;
@@ -446,7 +453,7 @@ button{font-family:inherit;cursor:pointer;touch-action:manipulation}
     <canvas id="stageCanvas"></canvas>
     <div id="bossPlate">
       <div class="bp-head"><span class="skull">☠</span><span id="bossName">어둠의 킹 슬라임</span><span id="bossLv">Lv.50</span></div>
-      <div class="bp-bar"><i id="bossBar"></i><b id="bossPct">100%</b></div>
+      <div class="bp-bar"><i id="bossTrail" aria-hidden="true"></i><i id="bossBar"></i><b id="bossPct">100%</b></div>
     </div>
   </section>
 
@@ -629,6 +636,20 @@ var SFX = (function(){
       noise(0.14, 0.14 + p*0.06, 900 + p*900);
       tone(340 + p*140, 0.07, 'square', 0.06, 180, 0.01);
     },
+    impact: function(style){
+      if(style === 'guard'){
+        noise(.12,.13,3900); tone(780,.14,'triangle',.19,540); tone(1420,.18,'sine',.105,980,.014);
+      }else if(style === 'crit' || style === 'finish'){
+        tone(94,.25,'sine',.32,39); noise(.20,.24,2300); tone(510,.13,'triangle',.14,220,.014);
+        if(style === 'finish') tone(145,.22,'triangle',.11,52,.075);
+      }else if(style === 'heavy'){
+        tone(119,.21,'sine',.26,43); noise(.145,.19,1900); tone(330,.09,'triangle',.09,145,.018);
+      }else if(style === 'tick'){
+        noise(.07,.08,550); tone(210,.11,'sine',.11,100);
+      }else{
+        noise(.095,.17,2700); tone(171,.115,'triangle',.18,68);
+      }
+    },
     coin: function(){ tone(1180, 0.07, 'triangle', 0.13); tone(1560, 0.11, 'triangle', 0.11, null, 0.06); },
     mult: function(){ tone(520, 0.09, 'square', 0.12); tone(700, 0.09, 'square', 0.12, null, 0.07); tone(980, 0.13, 'square', 0.11, null, 0.14); },
     zap: function(){ tone(1300, 0.1, 'sawtooth', 0.1, 240); noise(0.12, 0.08, 2600); },
@@ -756,9 +777,11 @@ var STG = (function(){
     hero:{ dx:0, hurt:0, block:0 },
     boss:{ dx:0, dy:0, flash:0, lunge:null, alpha:1 },
     swing:null, aura:null, barrier:null, slash:null, ring:null,
-    proj:[], parts:[], coins:[], burn:0, poison:0
+    proj:[], parts:[], coins:[], burn:0, poison:0,
+    impact:null, flinch:null, guard:null
   };
 
+  var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   function now(){ return performance.now(); }
   function ms(x){ return Math.max(1, x * SPEED); }
   function praw(o){ return o ? (now() - o.t0) / o.dur : -1; }
@@ -878,14 +901,15 @@ var STG = (function(){
     g.fillStyle = rg;
     g.beginPath(); g.arc(bx, by - h * 0.45, h * 0.52, 0, TAU); g.fill();
 
-    drawSprite(img, bx, by, h, {
-      sx: 1 - breathe * 0.6, sy: 1 + breathe, filter: V.filter
-    });
+    var f = V.flinch;
+    var recoil = f && !reducedMotion.matches ? Math.pow(1 - pp(f), 2) * f.force : 0;
+    var sx = 1 - breathe * .6 + recoil * .24, sy = 1 + breathe - recoil * .24, rot = recoil * .14;
+    drawSprite(img, bx, by, h, { sx:sx, sy:sy, rot:rot, filter:V.filter });
     if(V.boss.flash > 0.02){
       var sil = silhouette(img, '#ffffff', V.imgKey);
       if(sil){
-        g.globalAlpha = incA * Math.min(0.92, V.boss.flash) * 0.95;
-        drawSprite(sil, bx, by, h, { sx: 1 - breathe*0.6, sy: 1 + breathe, filter: V.filter });
+        g.globalAlpha = incA * (1 - deadP) * Math.min(0.92, V.boss.flash) * 0.95;
+        drawSprite(sil, bx, by, h, { sx:sx, sy:sy, rot:rot, filter: V.filter });
       }
     }
     g.restore();
@@ -899,7 +923,7 @@ var STG = (function(){
     var hx = heroX() + V.hero.dx + dash * W * 0.20;
     var hy = gy();
     g.save();
-    if(V.hero.hurt > 0) g.translate(Math.sin(now() / 24) * 3.2 * V.hero.hurt, 0);
+    if(V.hero.hurt > 0 && !reducedMotion.matches) g.translate(Math.sin(now() / 24) * 3.2 * V.hero.hurt, 0);
     // hero glow
     var rg = g.createRadialGradient(hx, hy - h * 0.48, 2, hx, hy - h * 0.48, h * 0.46);
     rg.addColorStop(0, 'rgba(255,210,74,.22)');
@@ -1008,6 +1032,38 @@ var STG = (function(){
     }
   }
 
+  function drawImpact(o){
+    if(!o) return;
+    var p = pp(o), k = H / 210;
+    if(p >= 1) return;
+    g.save();
+    var tail = 1 - p;
+    if(o.kind === 'guard'){
+      g.translate(o.x, o.y);
+      g.scale(1, 1.35);
+      g.strokeStyle = '#b8e7ff';
+      g.lineWidth = (1 + 4 * tail) * k;
+      g.globalAlpha = .82 * tail;
+      g.beginPath(); g.arc(-6*k, 0, (22 + 17 * easeOut(p)) * k, -1.5, 1.5); g.stroke();
+      g.strokeStyle = '#fff';
+      g.lineWidth = 1.2 * k;
+      g.beginPath(); g.arc(-6*k, 0, (20 + 15 * easeOut(p)) * k, -1.1, 1.1); g.stroke();
+    }else{
+      var r = (10 + o.reach * easeOut(p)) * k;
+      g.globalAlpha = .8 * Math.pow(tail, 2);
+      g.strokeStyle = o.color;
+      g.lineWidth = (1 + 3 * tail) * k;
+      g.beginPath(); g.ellipse(o.x,o.y,r,r*.51,-.5,0,TAU); g.stroke();
+      if(o.kind === 'crit' || o.kind === 'finish'){
+        g.strokeStyle = '#fff2c6';
+        g.globalAlpha = .7 * Math.pow(tail, 2);
+        g.lineWidth = 1.5 * k;
+        g.beginPath(); g.ellipse(o.x,o.y,r*1.30,r*.69,-.5,0,TAU); g.stroke();
+      }
+    }
+    g.restore();
+  }
+
   /* ---------------- render ---------------- */
   function render(){
     if(!W || !H) return;
@@ -1044,14 +1100,24 @@ var STG = (function(){
 
     // motion state
     var sw = V.swing ? pp(V.swing) : 0;
+    if(V.swing && V.swing.holdMs){
+      sw = clamp((now() - V.swing.t0 - Math.min(V.swing.holdMs, Math.max(0, now() - V.swing.holdAt))) / V.swing.dur, 0, 1);
+    }
     var dash = 0;
     if(V.swing){ dash = sw < 0.42 ? easeOut(sw / 0.42) : 1 - easeOut(Math.min(1, (sw - 0.42) / 0.58)); }
     var lungeP = V.boss.lunge ? praw(V.boss.lunge) : -1;
     var lunge = 0;
     if(lungeP >= 0 && lungeP <= 1) lunge = Math.sin(Math.PI * lungeP) * W * 0.10;
 
-    var bx = bossX() - V.boss.dx - lunge;
-    var by = baseY + V.boss.dy;
+    var fp = V.flinch ? pp(V.flinch) : 1;
+    var kick = V.flinch && !reducedMotion.matches ? Math.pow(1 - fp, 2) * V.flinch.force : 0;
+    var bx = bossX() - V.boss.dx - lunge + kick * 21 * k;
+    var by = baseY + V.boss.dy - kick * 4 * k + Math.sin(fp * Math.PI) * kick * 10 * k;
+    g.save();
+    if(V.impact && V.impact.shake && !reducedMotion.matches){
+      var q = pp(V.impact), amp = V.impact.shake * Math.pow(1 - q, 3) * k;
+      g.translate(Math.sin(q * 34) * amp, Math.sin(q * 25) * amp * .5);
+    }
     var bh = bossH();
 
     var inc = V.incoming ? pp(V.incoming) : 1;
@@ -1060,7 +1126,7 @@ var STG = (function(){
     if(V.incoming && inc >= 1) V.incoming = null;
 
     var deadP = V.dead ? pp(V.dead) : 0;
-    if(V.dead && deadP >= 1) V.dead = null;
+    if(V.dead && deadP >= 1){ V.dead = null; V.gone = true; }
 
     // shadows
     g.fillStyle = 'rgba(2,0,8,.5)';
@@ -1167,6 +1233,9 @@ var STG = (function(){
     drawParts();
     drawCoins();
     for(var pjx = 0; pjx < V.proj.length; pjx++) drawProj(V.proj[pjx]);
+    drawImpact(V.impact);
+    drawImpact(V.guard);
+    g.restore();
   }
 
   function update(dt){
@@ -1232,7 +1301,7 @@ var STG = (function(){
         } else if(kind === 'bomb'){
           burst(x1, y1, '#ffb04a', '#ff4020', 36, 1.5);
           V.ring = { t0: now(), dur: ms(520), color: '#ff9a3c', r0: 8, r1: 92 * k, x: x1, y: y1 };
-        } else {
+        } else if(V.tag !== 'R1'){
           burst(x1, y1, '#c96bff', '#7a1fbf', 18, 1);
           V.ring = { t0: now(), dur: ms(420), color: '#c96bff', r0: 6, r1: 50 * k, x: x1, y: y1 };
         }
@@ -1258,7 +1327,7 @@ var STG = (function(){
     V.swing = { t0: now(), dur: ms(dur) };
     V.slash = { t0: now() + ms(dur * 0.36), dur: ms(kind === 'heavy' ? 250 : 200),
                 color: kind === 'heavy' ? '#ffd24a' : '#e8f4ff', heavy: kind === 'heavy' };
-    return sleep(dur * 0.62);
+    return sleep(dur * (V.tag === 'R1' ? .44 : .62));
   }
 
   var api = {
@@ -1273,6 +1342,7 @@ var STG = (function(){
       V.incoming = { t0: now(), dur: ms(640) };
       V.dead = null; V.gone = false; V.swing = null; V.slash = null; V.ring = null;
       V.aura = null; V.barrier = null; V.boss.lunge = null;
+      V.impact = null; V.flinch = null; V.guard = null;
       V.proj.length = 0; V.parts.length = 0; V.coins.length = 0;
       V.boss.dx = 0; V.boss.dy = 0; V.boss.flash = 0; V.hero.hurt = 0;
       el.classList.remove('incoming'); void el.offsetWidth; el.classList.add('incoming');
@@ -1290,6 +1360,35 @@ var STG = (function(){
     setStatus: function(list){ V.statuses = list || []; V.burn = 0; V.poison = 0; },
     setDots: function(burn, poison){ V.burn = burn || 0; V.poison = poison || 0; },
     attack: attack,
+
+    contact: function(kind, color, style){
+      var k = H / 210, b = bossX(), by = gy(), h = bossH();
+      var tiny = style === 'tick';
+      var strong = style === 'heavy', huge = style === 'crit' || style === 'finish';
+      var x = b - h * .16, y = by - h * .55;
+      var lite = reducedMotion.matches;
+      var hold = !lite && !tiny ? ms(huge ? 94 : strong ? 72 : 43) : 0;
+      if(hold && (kind === 'slash' || kind === 'heavy') && V.swing){
+        V.swing.holdAt = now(); V.swing.holdMs = hold;
+      }
+      var time = now();
+      V.boss.flash = lite ? 0 : huge ? .7 : strong ? .49 : tiny ? .11 : .32;
+      V.flinch = {t0:time,dur:ms(huge ? 395 : strong ? 340 : 245),force:huge ? 1.37 : strong ? 1 : tiny ? .18 : .58};
+      V.impact = {t0:time,dur:ms(huge ? 345 : 250),kind:style,color:color,x:x,y:y,
+                  shake:huge ? 9 : strong ? 4 : 0,reach:huge ? 57 : strong ? 42 : tiny ? 17 : 28};
+      if(!lite){
+        burst(x,y,color,huge ? '#fff2c6' : '#fff',huge ? 23 : strong ? 17 : tiny ? 5 : 11,huge ? 1.55 : strong ? 1.22 : .9);
+        if(!tiny) spark(x,y, color,huge ? 12 : strong ? 8 : 5);
+      }
+      return hold;
+    },
+    guardContact: function(partial){
+      var hx = heroX(), by = gy(), hh = heroH(), k = H / 210;
+      V.guard = {t0:now(),dur:ms(390),kind:'guard',x:hx+17*k,y:by-hh*.48};
+      if(!partial) V.hero.hurt = 0;
+      V.barrier = {t0:now(),dur:ms(460)};
+      if(!reducedMotion.matches) burst(hx+17*k,by-hh*.48,'#8fc9ff','#ecfcff',12,1);
+    },
 
     dmgBoss: function(n, color, sub, big){
       var b = bossX(), by = gy(), bh = bossH(), k = H / 210;
@@ -1380,7 +1479,7 @@ var STG = (function(){
         });
       }
       V.dead = { t0: now(), dur: ms(620) };
-      V.gone = true;
+      V.gone = V.tag !== 'R1';
       V.ring = { t0: now(), dur: ms(700), color: '#ffd24a', r0: 10, r1: 130 * k, x: b, y: by - bh * 0.4 };
       V.boss.flash = 1;
       return sleep(640);
@@ -1620,7 +1719,14 @@ function renderEnemy(){
   if(!e) return;
   STG.setHp(e.hp, e.maxHp);
   var pct = clamp(e.hp / e.maxHp, 0, 1);
-  $('#bossBar').style.width = (pct * 100).toFixed(1) + '%';
+  var barWidth = (pct * 100).toFixed(1) + '%';
+  var trail = $('#bossTrail');
+  var firstBoss = S.round === 1;
+  $('#bossPlate').classList.toggle('impact-hp', firstBoss);
+  trail.hidden = !firstBoss;
+  trail.classList.toggle('snap', pct === 1);
+  trail.style.width = barWidth;
+  $('#bossBar').style.width = barWidth;
   $('#bossPct').textContent = Math.round(pct * 100) + '%';
   $('#bossName').textContent = e.name;
   $('#bossLv').textContent = 'Lv.' + (e.lv || 50);
@@ -1792,11 +1898,31 @@ var RuneFX = (function(){
 
 function hitEnemy(amount, color, sub, big, effect){
   amount = Math.max(1, Math.round(amount));
+  var removed = Math.min(S.enemy.hp, amount);
   S.enemy.hp = Math.max(0, S.enemy.hp - amount);
   S.dealt += amount;
-  hitEnemyFx(amount, color, sub, big);
-  if(effect)RuneFX.play(effect,'boss');
+  var hold = 0;
+  if(S.round === 1){
+    var isTick = effect === 'poison' || sub === '🔥 화상';
+    var style = S.enemy.hp === 0 ? 'finish' : big ? 'crit'
+                : isTick ? 'tick' : /^(heavy|blast|fire|block)$/.test(effect) ? 'heavy' : 'normal';
+    var activeColor = (style === 'finish' || style === 'crit') ? '#ffcf79' : color || '#ff7fb0';
+    hold = STG.contact(effect, activeColor, style);
+    SFX.impact(style);
+    popup('-' + fmt(removed), activeColor,
+      style === 'finish' ? (big ? '치명타 · 마무리' : '마무리') : style === 'crit' ? '치명타' : sub || '',
+      { crit:style === 'crit' || style === 'finish', px:.74, py:style === 'finish' ? .44 : .52 });
+  }else{
+    hitEnemyFx(amount, color, sub, big);
+  }
+  if(effect && S.round !== 1) RuneFX.play(effect,'boss');
+  if(S.round === 1){
+    var label = S.enemy.hp === 0 ? '마무리' : big ? '치명타' :
+      sub === '🔥 화상' ? '화상' : effect === 'poison' ? '독' : '명중';
+    log(label + ' · 보스 체력 −' + fmt(removed), S.enemy.hp === 0 || big ? 'big' : '');
+  }
   renderEnemy();
+  return hold;
 }
 
 function hitEnemyFx(amount, color, sub, big){
@@ -1834,8 +1960,9 @@ function dealDamage(base, kind){
   if(mult > 1) SFX.mult();
   renderStats();
   return STG.attack(kind || 'slash').then(function(){
-    hitEnemy(total, mult > 1 ? '#ffd24a' : '#ff6b9d', bits.join(' '), total >= 100, kind === 'bomb' ? 'blast' : (kind || 'slash'));
-    return total;
+    var hold = hitEnemy(total, kind === 'fire' ? '#ffae65' : mult > 1 ? '#ffd24a' : '#ff6b9d',
+      bits.join(' '), total >= 100, kind === 'bomb' ? 'blast' : (kind || 'slash'));
+    return hold ? new Promise(function(resolve){setTimeout(function(){resolve(total);}, hold);}) : total;
   });
 }
 
@@ -2065,7 +2192,7 @@ function doSpin(){
     S.phase = 'resolving';
     return sleep(120);
   }).then(tickStatuses).then(function(){
-    if(S.enemy.hp <= 0) return roundWin();
+    if(S.enemy.hp <= 0) return;
     return resolveSlot(targetIdx, 0);
   }).then(function(){
     if(S.enemy.hp <= 0) return roundWin();
@@ -2090,21 +2217,27 @@ function counterAttack(){
   }
   return STG.bossAttack(dmg > 0 ? 'hit' : 'block').then(function(){
     if(absorbed > 0){
-      STG.dmgHero(absorbed, 'block');
-      RuneFX.play('block','hero');
-      popup('BLOCK', '#8fc9ff', '-' + absorbed + ' 흡수', { px: 0.26, py: 0.42 });
+      if(S.round === 1) STG.guardContact(dmg > 0);
+      else STG.dmgHero(absorbed, 'block');
+      if(S.round !== 1) RuneFX.play('block','hero');
+      if(S.round === 1){
+        popup('+' + fmt(absorbed) + ' 방어', '#b8e7ff', dmg > 0 ? '부분 방어' : '완전 방어', { px:.27, py:dmg > 0 ? .62 : .48, rot:-3 });
+        SFX.impact('guard');
+      }else{
+        popup('BLOCK', '#8fc9ff', '-' + absorbed + ' 흡수', { px:.26, py:.42 });
+        SFX.shield();
+      }
       log('🛡️ 보호막이 ' + absorbed + ' 막음');
-      SFX.shield();
     }
     if(dmg > 0){
       S.hp = Math.max(0, S.hp - dmg);
       STG.dmgHero(dmg, 'hit');
-      RuneFX.play(e.img==='dragon'?'dragon':e.img==='slime'?'slime':'stone','hero');
+      if(S.round !== 1) RuneFX.play(e.img==='dragon'?'dragon':e.img==='slime'?'slime':'stone','hero');
       popup('-' + dmg, '#ff5a6e', '반격', { px: 0.26, py: 0.42 });
       SFX.hurt();
       log('💢 ' + e.name + '의 반격 -' + dmg);
       renderPlayer();
-      shake(false);
+      if(S.round !== 1) shake(false);
     }
     renderStats();
     return sleep(280);
@@ -2113,16 +2246,19 @@ function counterAttack(){
 
 function roundWin(){
   S.phase = 'clear';
+  var finish = STG.V.impact;
+  var lead = S.round === 1 && SPEED > 0 && finish && finish.kind === 'finish' ?
+      Math.max(0, 170 - (performance.now() - finish.t0) / SPEED) : 0;
   var perSpin = S.spins * 3;
   var bonus = 8 + perSpin;
   S.gold += bonus;
-  return STG.bossDie().then(function(){
+  return (lead ? sleep(lead) : Promise.resolve()).then(STG.bossDie).then(function(){
     SFX.win();
     RuneFX.play('clear','sky');
     popup('CLEAR!', '#5cf08a', '남은 스핀 ' + S.spins + ' ×3G = +' + perSpin + 'G', { el: wheelBox, big: true, rot: -6 });
     log('🏆 ROUND ' + S.round + ' 클리어! 보너스 +' + bonus + 'G', 'big');
     renderHud();
-    shake(false);
+    if(S.round !== 1) shake(false);
 
     if(S.round > S.best){ S.best = S.round; store('rk_best', S.best); }
 
