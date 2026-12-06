@@ -717,6 +717,8 @@ var CHIP_DEFS = {
   shield22:  { emoji:'🏰', name:'수호 방패',   type:'shield',  shield:22, price:5, color:'#23407f', tag:'+22' }
 };
 
+Object.assign(CHIP_DEFS, {"mooncut":{"emoji":"🌙","name":"월광 베기","type":"dmg","dmg":42,"price":4,"color":"#375fa4","tag":"42","kind":"slash"},"crossblade":{"emoji":"⚔️","name":"십자 검기","type":"dmg","dmg":68,"price":6,"color":"#416cb7","tag":"68","kind":"heavy"},"swordstorm":{"emoji":"🌀","name":"폭풍 연참","type":"dmg","dmg":92,"price":8,"color":"#37548a","tag":"92","kind":"heavy"},"arcane":{"emoji":"🔮","name":"비전 탄환","type":"dmg","dmg":42,"price":4,"color":"#6746aa","tag":"42","kind":"fire"},"meteor":{"emoji":"☄️","name":"메테오","type":"dmg","dmg":75,"burn":10,"price":7,"color":"#a64b38","tag":"75","kind":"bomb"},"thunder":{"emoji":"⚡","name":"천둥 심판","type":"dmg","dmg":90,"price":8,"color":"#7554bb","tag":"90","kind":"bomb"}});
+var JOB_SKILLS={sword:['mooncut','crossblade','swordstorm'],mage:['arcane','meteor','thunder']};
 var CHIP_POOL = ['heavy35','fire25','firestorm','boom55','coin4','coin7','respin','chain','mult2','mult3','bomb','poison18','poison10','goldpower','jackpot','shield12','shield22','basic20'];
 
 var RELIC_DEFS = [
@@ -1482,8 +1484,38 @@ var STG = (function(){
     g.globalAlpha = 1;
   }
 
+  var jobArt={};
+  function jobSprite(job){
+    if(job!=='mage'&&job!=='sword')return IMG.hero;
+    if(jobArt[job])return jobArt[job];
+    var c=document.createElement('canvas');c.width=240;c.height=320;c.naturalWidth=240;c.naturalHeight=320;
+    var q=c.getContext('2d'),mage=job==='mage',col=mage?'#a98aff':'#8edfff',dark=mage?'#39245f':'#263b55';
+    function p(a,f,b){q.beginPath();a.forEach(function(v,i){if(i)q.lineTo(v[0],v[1]);else q.moveTo(v[0],v[1]);});q.closePath();q.fillStyle=f;q.fill();if(b){q.strokeStyle=b;q.lineWidth=2;q.stroke();}}
+    function o(x,y,rx,ry,f){q.beginPath();q.ellipse(x,y,rx,ry,0,0,Math.PI*2);q.fillStyle=f;q.fill();}
+    p([[90,100],[150,100],[185,275],[145,263],[120,290],[80,268],[45,280]],dark,col);
+    p([[91,185],[119,185],[112,300],[85,300]],'#20263b',col);p([[122,185],[148,185],[157,300],[130,300]],'#20263b',col);
+    p([[85,105],[155,105],[170,155],[145,185],[95,185],[70,155]],mage?'#55407e':'#b4c6db',col);
+    p([[95,115],[120,142],[145,115],[137,177],[103,177]],dark,col);
+    o(120,75,29,35,'#f1c9b5');
+    p([[87,81],[87,47],[105,29],[136,30],[155,52],[148,91],[134,61],[123,83],[114,58],[98,88]],'#e9eef9','#aebbd5');
+    o(110,78,4,3,'#324366');o(133,78,4,3,'#324366');
+    p([[80,115],[59,132],[64,181],[85,174],[95,135]],dark,col);
+    p([[155,115],[181,133],[190,172],[170,180],[145,140]],dark,col);
+    if(mage){
+      p([[88,50],[120,8],[153,50],[171,56],[69,56]],dark,col);
+      p([[94,178],[145,178],[180,298],[60,298]],'#49346e',col);
+      q.strokeStyle='#e6c88c';q.lineWidth=7;q.beginPath();q.moveTo(190,55);q.lineTo(190,300);q.stroke();
+      q.shadowColor=col;q.shadowBlur=18;o(190,43,15,19,col);q.shadowBlur=0;
+      p([[120,145],[130,158],[120,171],[110,158]],col,'#fff');
+    }else{
+      p([[65,120],[90,103],[100,129],[77,146]],'#d4e1ef',col);p([[140,129],[150,103],[175,120],[163,146]],'#d4e1ef',col);
+      p([[179,175],[204,60],[221,27],[220,73],[191,184]],'#d8f4ff',col);
+      p([[166,171],[205,181],[202,190],[163,180]],'#e5c46e',col);
+    }
+    jobArt[job]=c;return c;
+  }
   function drawHeroSprite(t, dash, sw){
-    var img = IMG.hero;
+    var img = jobSprite(typeof S!=='undefined'&&S?S.job:null);
     var h = heroH();
     var breathe = Math.sin(t * 2.3) * 0.016;
     var hx = heroX() + V.hero.dx + dash * W * 0.20;
@@ -1500,7 +1532,7 @@ var STG = (function(){
     var lean = sw > 0 ? Math.sin(Math.PI * sw) * 0.06 : 0;
     drawSprite(img, hx, hy, h, { rot: lean, sx: 1 - breathe*0.5, sy: 1 + breathe });
     if(V.hero.hurt > 0.02 && img){
-      var sil = silhouette(img, '#ff3b52', 'hero');
+      var sil = silhouette(img, '#ff3b52', 'hero-'+S.job);
       if(sil){
         g.globalAlpha = Math.min(0.9, V.hero.hurt) * 0.9;
         drawSprite(sil, hx, hy, h, { rot: lean });
@@ -2271,7 +2303,30 @@ function animateTo(targetIdx){
 /* =========================================================
    rendering (DOM)
    ========================================================= */
+function renderUltimate(){
+  var b=document.getElementById('jobUltimate');
+  if(!b){b=document.createElement('button');b.id='jobUltimate';b.style.cssText='position:absolute;bottom:6px;left:6px;z-index:12;background:linear-gradient(135deg,#302050,#7545a8);color:white;border:1px solid #e6c87a;border-radius:8px;padding:7px;font-size:11px;font-weight:bold';document.getElementById('stage').appendChild(b);b.onclick=castUltimate;}
+  b.hidden=!JOB_SKILLS[S.job];b.disabled=S.phase!=='idle'||(S.ult||0)<100;
+  b.textContent=(S.job==='mage'?'☄️ 별의 종말':'⚔️ 월광천참')+' '+(S.ult||0)+'%';
+  b.style.opacity=b.disabled?'.65':'1';
+}
+async function castUltimate(){
+  if(S.phase!=='idle'||!JOB_SKILLS[S.job]||S.ult<100)return;
+  S.phase='resolving';S.ult=0;S.usingUlt=true;renderHud();
+  var mage=S.job==='mage',name=mage?'별의 종말':'월광천참';
+  popup(name,'#ffe2a0','ULTIMATE',{px:.5,py:.25,big:true,crit:true});
+  log('✨ '+name,'big');
+  try{
+    for(var i=0;i<(mage?3:5)&&S.enemy.hp>0;i++){
+      await STG.attack(mage?'bomb':'heavy');
+      var hold=hitEnemy(Math.round((mage?100:60)*(1+(S.round-1)*.055)),mage?'#bc8cff':'#9ce8ff',name,true,mage?'blast':'heavy');
+      await sleep(Math.max(90,hold||0));
+    }
+    if(S.enemy.hp<=0)await roundWin();else{S.phase='idle';renderAll();}
+  }finally{S.usingUlt=false;renderHud();}
+}
 function renderHud(){
+  renderUltimate();
   $('#roundNum').textContent = S.round;
   $('#spinsNum').textContent = S.spins;
   $('#goldNum').textContent = fmt(S.gold);
@@ -2468,6 +2523,8 @@ function hitEnemy(amount, color, sub, big, effect){
   var removed = Math.min(S.enemy.hp, amount);
   S.enemy.hp = Math.max(0, S.enemy.hp - amount);
   S.dealt += amount;
+  if(JOB_SKILLS[S.job] && !S.usingUlt) S.ult=Math.min(100,(S.ult||0)+20);
+  renderUltimate();
   var hold = 0;
   if(S.round >= 1){
     var isTick = effect === 'poison' || sub === '🔥 화상';
@@ -2556,7 +2613,7 @@ function resolveEffect(idx, depth){
     } else {
       log(d.emoji + ' ' + d.name + ' ' + base + ' 피해');
     }
-    var atkKind = key === 'boom55' ? 'bomb' : key === 'heavy35' ? 'heavy' : (d.burn ? 'fire' : 'slash');
+    var atkKind = d.kind || (key === 'boom55' ? 'bomb' : key === 'heavy35' ? 'heavy' : (d.burn ? 'fire' : 'slash'));
     return dealDamage(base, atkKind).then(function(dealt){
       if(dealt > 0 && S.burn > 0) renderEnemy();
       return sleep(60);
@@ -2863,7 +2920,7 @@ function nextRound(){
   if(S.round === 6 && S.job === 'novice'){
     S.phase = 'job';
     showOverlay('<div class="ov-kicker">전직 · 운명의 룬</div><div class="ov-title">당신의 길을 선택하세요</div><div class="ov-rules"><p>검사 — 달빛 기사단의 후계자. 검기와 강타 피해 +50%.</p><p>마법사 — 별빛 신전의 룬술사. 화염과 폭발 피해 +65%.</p></div><div class="ov-actions"><button class="big-btn" id="jobSword">⚔️ 검사 전직</button><button class="big-btn" id="jobMage">🔮 마법사 전직</button></div>');
-    function choose(job){S.job=job;hideOverlay();startRound();}
+    function choose(job){S.job=job;S.ult=0;var skills=JOB_SKILLS[job],n=0;S.wheel=S.wheel.map(function(k){return CHIP_DEFS[k].type==='dmg'?skills[(n++)%skills.length]:k;});hideOverlay();startRound();}
     document.getElementById('jobSword').onclick=function(){choose('sword');};
     document.getElementById('jobMage').onclick=function(){choose('mage');};
     return;
@@ -2877,6 +2934,7 @@ function nextRound(){
 function rollShop(){
   var multPool = ['mult2','mult2','mult3'];
   var others = CHIP_POOL.filter(function(k){ return multPool.indexOf(k) < 0; });
+  if(JOB_SKILLS[S.job]) others=others.filter(function(k){return CHIP_DEFS[k].type!=='dmg';}).concat(JOB_SKILLS[S.job],JOB_SKILLS[S.job]);
   shuffle(others);
   var chips = [pickOne(multPool)].concat(others.slice(0, 2));
   shuffle(chips);
@@ -3206,7 +3264,7 @@ function showStart(){
 
 function resetRun(){
   S.round = 1; S.gold = 20; S.hp = 100; S.maxHp = 100;
-  S.maxSpins = 7; S.spins = 7; S.job = 'novice';
+  S.maxSpins = 7; S.spins = 7; S.job = 'novice'; S.ult=0;
   S.wheel = START_WHEEL.slice();
   S.relics = []; S.dealt = 0; S.expands = 0; S.spinBuys = 0;
   S.clearedOnce = false;
