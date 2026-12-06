@@ -732,11 +732,506 @@ var RELIC_DEFS = [
 
 /* 라운드별 보스 — 1R 킹 슬라임 / 2~4R 가고일 계열 / 5R 흑염의 드래곤 */
 var BOSSES = [
-  { name:'어둠의 킹 슬라임', lv:45, img:'slime',    hp:45,  atk:3  },
-  { name:'암흑의 가고일',   lv:48, img:'gargoyle', hp:95,  atk:4  },
-  { name:'심연의 가고일',   lv:52, img:'gargoyle', hp:185, atk:6,  fx:'hue-rotate(38deg) saturate(1.25) brightness(1.05)' },
-  { name:'가고일 수문장',   lv:56, img:'gargoyle', hp:340, atk:8,  fx:'hue-rotate(-52deg) saturate(1.15) brightness(1.12)' },
-  { name:'흑염의 드래곤',   lv:60, img:'dragon',   hp:640, atk:12 }
+  {
+    "name": "이끼 슬라임",
+    "lv": 1,
+    "img": "slime",
+    "hp": 24,
+    "atk": 1,
+    "fx": "hue-rotate(0deg) saturate(1.15)",
+    "region": "달빛 숲",
+    "lore": "달의 조각을 삼켜 변이한 숲의 생명체 — 이끼 슬라임"
+  },
+  {
+    "name": "달빛 젤리",
+    "lv": 2,
+    "img": "slime",
+    "hp": 33,
+    "atk": 1,
+    "fx": "hue-rotate(9deg) saturate(1.15)",
+    "region": "달빛 숲",
+    "lore": "달의 조각을 삼켜 변이한 숲의 생명체 — 달빛 젤리"
+  },
+  {
+    "name": "가시 숲의 슬라임",
+    "lv": 3,
+    "img": "slime",
+    "hp": 43,
+    "atk": 1,
+    "fx": "hue-rotate(18deg) saturate(1.15)",
+    "region": "달빛 숲",
+    "lore": "달의 조각을 삼켜 변이한 숲의 생명체 — 가시 숲의 슬라임"
+  },
+  {
+    "name": "독안개 슬라임",
+    "lv": 4,
+    "img": "slime",
+    "hp": 53,
+    "atk": 1,
+    "fx": "hue-rotate(27deg) saturate(1.15)",
+    "region": "달빛 숲",
+    "lore": "달의 조각을 삼켜 변이한 숲의 생명체 — 독안개 슬라임"
+  },
+  {
+    "name": "숲의 왕 루모",
+    "lv": 5,
+    "img": "slime",
+    "hp": 82,
+    "atk": 2,
+    "fx": "hue-rotate(36deg) saturate(1.15)",
+    "region": "달빛 숲",
+    "lore": "달의 조각을 삼켜 변이한 숲의 생명체 — 숲의 왕 루모"
+  },
+  {
+    "name": "폐허의 파수꾼",
+    "lv": 6,
+    "img": "gargoyle",
+    "hp": 75,
+    "atk": 2,
+    "fx": "hue-rotate(34deg) saturate(1.15)",
+    "region": "잊힌 성채",
+    "lore": "옛 왕국을 지키던 저주받은 석상 — 폐허의 파수꾼"
+  },
+  {
+    "name": "청동 가고일",
+    "lv": 7,
+    "img": "gargoyle",
+    "hp": 87,
+    "atk": 2,
+    "fx": "hue-rotate(43deg) saturate(1.15)",
+    "region": "잊힌 성채",
+    "lore": "옛 왕국을 지키던 저주받은 석상 — 청동 가고일"
+  },
+  {
+    "name": "침묵의 석상",
+    "lv": 8,
+    "img": "gargoyle",
+    "hp": 99,
+    "atk": 2,
+    "fx": "hue-rotate(52deg) saturate(1.15)",
+    "region": "잊힌 성채",
+    "lore": "옛 왕국을 지키던 저주받은 석상 — 침묵의 석상"
+  },
+  {
+    "name": "저주받은 수문장",
+    "lv": 9,
+    "img": "dragon",
+    "hp": 111,
+    "atk": 2,
+    "fx": "hue-rotate(61deg) saturate(1.15)",
+    "region": "잊힌 성채",
+    "lore": "옛 왕국을 지키던 저주받은 석상 — 저주받은 수문장"
+  },
+  {
+    "name": "석왕 그라딘",
+    "lv": 10,
+    "img": "dragon",
+    "hp": 142,
+    "atk": 3,
+    "fx": "hue-rotate(70deg) saturate(1.15)",
+    "region": "잊힌 성채",
+    "lore": "옛 왕국을 지키던 저주받은 석상 — 석왕 그라딘"
+  },
+  {
+    "name": "잿불 새끼용",
+    "lv": 11,
+    "img": "gargoyle",
+    "hp": 138,
+    "atk": 3,
+    "fx": "hue-rotate(68deg) saturate(1.15)",
+    "region": "잿불 화산",
+    "lore": "불의 룬을 빼앗긴 용족의 군단 — 잿불 새끼용"
+  },
+  {
+    "name": "화산의 감시자",
+    "lv": 12,
+    "img": "gargoyle",
+    "hp": 152,
+    "atk": 3,
+    "fx": "hue-rotate(77deg) saturate(1.15)",
+    "region": "잿불 화산",
+    "lore": "불의 룬을 빼앗긴 용족의 군단 — 화산의 감시자"
+  },
+  {
+    "name": "용암 포식자",
+    "lv": 13,
+    "img": "gargoyle",
+    "hp": 167,
+    "atk": 3,
+    "fx": "hue-rotate(86deg) saturate(1.15)",
+    "region": "잿불 화산",
+    "lore": "불의 룬을 빼앗긴 용족의 군단 — 용암 포식자"
+  },
+  {
+    "name": "붉은 날개",
+    "lv": 14,
+    "img": "dragon",
+    "hp": 182,
+    "atk": 3,
+    "fx": "hue-rotate(95deg) saturate(1.15)",
+    "region": "잿불 화산",
+    "lore": "불의 룬을 빼앗긴 용족의 군단 — 붉은 날개"
+  },
+  {
+    "name": "흑염의 드래곤",
+    "lv": 15,
+    "img": "dragon",
+    "hp": 215,
+    "atk": 4,
+    "fx": "hue-rotate(104deg) saturate(1.15)",
+    "region": "잿불 화산",
+    "lore": "불의 룬을 빼앗긴 용족의 군단 — 흑염의 드래곤"
+  },
+  {
+    "name": "서리 결정체",
+    "lv": 16,
+    "img": "gargoyle",
+    "hp": 213,
+    "atk": 4,
+    "fx": "hue-rotate(102deg) saturate(1.15)",
+    "region": "백야 설원",
+    "lore": "얼어붙은 시간을 지키는 백야의 군단 — 서리 결정체"
+  },
+  {
+    "name": "빙벽의 기사",
+    "lv": 17,
+    "img": "gargoyle",
+    "hp": 229,
+    "atk": 4,
+    "fx": "hue-rotate(111deg) saturate(1.15)",
+    "region": "백야 설원",
+    "lore": "얼어붙은 시간을 지키는 백야의 군단 — 빙벽의 기사"
+  },
+  {
+    "name": "눈보라 수호자",
+    "lv": 18,
+    "img": "gargoyle",
+    "hp": 246,
+    "atk": 4,
+    "fx": "hue-rotate(120deg) saturate(1.15)",
+    "region": "백야 설원",
+    "lore": "얼어붙은 시간을 지키는 백야의 군단 — 눈보라 수호자"
+  },
+  {
+    "name": "백야의 날개",
+    "lv": 19,
+    "img": "dragon",
+    "hp": 264,
+    "atk": 4,
+    "fx": "hue-rotate(129deg) saturate(1.15)",
+    "region": "백야 설원",
+    "lore": "얼어붙은 시간을 지키는 백야의 군단 — 백야의 날개"
+  },
+  {
+    "name": "빙룡 세르나",
+    "lv": 20,
+    "img": "dragon",
+    "hp": 300,
+    "atk": 5,
+    "fx": "hue-rotate(138deg) saturate(1.15)",
+    "region": "백야 설원",
+    "lore": "얼어붙은 시간을 지키는 백야의 군단 — 빙룡 세르나"
+  },
+  {
+    "name": "독무의 정령",
+    "lv": 21,
+    "img": "gargoyle",
+    "hp": 300,
+    "atk": 5,
+    "fx": "hue-rotate(136deg) saturate(1.15)",
+    "region": "독안개 늪",
+    "lore": "오염된 생명의 룬에 잠식된 존재 — 독무의 정령"
+  },
+  {
+    "name": "늪의 석상",
+    "lv": 22,
+    "img": "gargoyle",
+    "hp": 319,
+    "atk": 5,
+    "fx": "hue-rotate(145deg) saturate(1.15)",
+    "region": "독안개 늪",
+    "lore": "오염된 생명의 룬에 잠식된 존재 — 늪의 석상"
+  },
+  {
+    "name": "망령 수문장",
+    "lv": 23,
+    "img": "gargoyle",
+    "hp": 338,
+    "atk": 5,
+    "fx": "hue-rotate(154deg) saturate(1.15)",
+    "region": "독안개 늪",
+    "lore": "오염된 생명의 룬에 잠식된 존재 — 망령 수문장"
+  },
+  {
+    "name": "부패의 날개",
+    "lv": 24,
+    "img": "dragon",
+    "hp": 358,
+    "atk": 5,
+    "fx": "hue-rotate(163deg) saturate(1.15)",
+    "region": "독안개 늪",
+    "lore": "오염된 생명의 룬에 잠식된 존재 — 부패의 날개"
+  },
+  {
+    "name": "독룡 모르가",
+    "lv": 25,
+    "img": "dragon",
+    "hp": 396,
+    "atk": 6,
+    "fx": "hue-rotate(172deg) saturate(1.15)",
+    "region": "독안개 늪",
+    "lore": "오염된 생명의 룬에 잠식된 존재 — 독룡 모르가"
+  },
+  {
+    "name": "황금 젤리",
+    "lv": 26,
+    "img": "gargoyle",
+    "hp": 399,
+    "atk": 6,
+    "fx": "hue-rotate(170deg) saturate(1.15)",
+    "region": "황금 시계탑",
+    "lore": "운명을 기계로 계산하려던 연금술사의 창조물 — 황금 젤리"
+  },
+  {
+    "name": "황동 자동인형",
+    "lv": 27,
+    "img": "gargoyle",
+    "hp": 420,
+    "atk": 6,
+    "fx": "hue-rotate(179deg) saturate(1.15)",
+    "region": "황금 시계탑",
+    "lore": "운명을 기계로 계산하려던 연금술사의 창조물 — 황동 자동인형"
+  },
+  {
+    "name": "시계탑 파수꾼",
+    "lv": 28,
+    "img": "gargoyle",
+    "hp": 442,
+    "atk": 6,
+    "fx": "hue-rotate(188deg) saturate(1.15)",
+    "region": "황금 시계탑",
+    "lore": "운명을 기계로 계산하려던 연금술사의 창조물 — 시계탑 파수꾼"
+  },
+  {
+    "name": "태엽의 날개",
+    "lv": 29,
+    "img": "dragon",
+    "hp": 464,
+    "atk": 6,
+    "fx": "hue-rotate(197deg) saturate(1.15)",
+    "region": "황금 시계탑",
+    "lore": "운명을 기계로 계산하려던 연금술사의 창조물 — 태엽의 날개"
+  },
+  {
+    "name": "기계룡 크로노스",
+    "lv": 30,
+    "img": "dragon",
+    "hp": 505,
+    "atk": 7,
+    "fx": "hue-rotate(206deg) saturate(1.15)",
+    "region": "황금 시계탑",
+    "lore": "운명을 기계로 계산하려던 연금술사의 창조물 — 기계룡 크로노스"
+  },
+  {
+    "name": "별빛 정령",
+    "lv": 31,
+    "img": "gargoyle",
+    "hp": 510,
+    "atk": 7,
+    "fx": "hue-rotate(204deg) saturate(1.15)",
+    "region": "별빛 신전",
+    "lore": "별의 질서를 수호하는 천상의 군단 — 별빛 정령"
+  },
+  {
+    "name": "월광 기사",
+    "lv": 32,
+    "img": "gargoyle",
+    "hp": 534,
+    "atk": 7,
+    "fx": "hue-rotate(213deg) saturate(1.15)",
+    "region": "별빛 신전",
+    "lore": "별의 질서를 수호하는 천상의 군단 — 월광 기사"
+  },
+  {
+    "name": "일식의 파수꾼",
+    "lv": 33,
+    "img": "gargoyle",
+    "hp": 558,
+    "atk": 7,
+    "fx": "hue-rotate(222deg) saturate(1.15)",
+    "region": "별빛 신전",
+    "lore": "별의 질서를 수호하는 천상의 군단 — 일식의 파수꾼"
+  },
+  {
+    "name": "혜성의 날개",
+    "lv": 34,
+    "img": "dragon",
+    "hp": 582,
+    "atk": 7,
+    "fx": "hue-rotate(231deg) saturate(1.15)",
+    "region": "별빛 신전",
+    "lore": "별의 질서를 수호하는 천상의 군단 — 혜성의 날개"
+  },
+  {
+    "name": "성룡 아스트라",
+    "lv": 35,
+    "img": "dragon",
+    "hp": 625,
+    "atk": 8,
+    "fx": "hue-rotate(240deg) saturate(1.15)",
+    "region": "별빛 신전",
+    "lore": "별의 질서를 수호하는 천상의 군단 — 성룡 아스트라"
+  },
+  {
+    "name": "심연의 점액",
+    "lv": 36,
+    "img": "gargoyle",
+    "hp": 633,
+    "atk": 8,
+    "fx": "hue-rotate(238deg) saturate(1.15)",
+    "region": "망각의 심연",
+    "lore": "잊힌 기억을 먹고 자라는 공허의 존재 — 심연의 점액"
+  },
+  {
+    "name": "망각의 기사",
+    "lv": 37,
+    "img": "gargoyle",
+    "hp": 659,
+    "atk": 8,
+    "fx": "hue-rotate(247deg) saturate(1.15)",
+    "region": "망각의 심연",
+    "lore": "잊힌 기억을 먹고 자라는 공허의 존재 — 망각의 기사"
+  },
+  {
+    "name": "공허의 수문장",
+    "lv": 38,
+    "img": "gargoyle",
+    "hp": 686,
+    "atk": 8,
+    "fx": "hue-rotate(256deg) saturate(1.15)",
+    "region": "망각의 심연",
+    "lore": "잊힌 기억을 먹고 자라는 공허의 존재 — 공허의 수문장"
+  },
+  {
+    "name": "무명의 날개",
+    "lv": 39,
+    "img": "dragon",
+    "hp": 713,
+    "atk": 8,
+    "fx": "hue-rotate(265deg) saturate(1.15)",
+    "region": "망각의 심연",
+    "lore": "잊힌 기억을 먹고 자라는 공허의 존재 — 무명의 날개"
+  },
+  {
+    "name": "공허룡 네메시스",
+    "lv": 40,
+    "img": "dragon",
+    "hp": 758,
+    "atk": 9,
+    "fx": "hue-rotate(274deg) saturate(1.15)",
+    "region": "망각의 심연",
+    "lore": "잊힌 기억을 먹고 자라는 공허의 존재 — 공허룡 네메시스"
+  },
+  {
+    "name": "꿈의 파편",
+    "lv": 41,
+    "img": "gargoyle",
+    "hp": 768,
+    "atk": 9,
+    "fx": "hue-rotate(272deg) saturate(1.15)",
+    "region": "꿈의 회랑",
+    "lore": "잠든 왕의 꿈에서 태어난 환영 — 꿈의 파편"
+  },
+  {
+    "name": "악몽의 기사",
+    "lv": 42,
+    "img": "gargoyle",
+    "hp": 796,
+    "atk": 9,
+    "fx": "hue-rotate(281deg) saturate(1.15)",
+    "region": "꿈의 회랑",
+    "lore": "잠든 왕의 꿈에서 태어난 환영 — 악몽의 기사"
+  },
+  {
+    "name": "거울의 심판자",
+    "lv": 43,
+    "img": "gargoyle",
+    "hp": 825,
+    "atk": 9,
+    "fx": "hue-rotate(290deg) saturate(1.15)",
+    "region": "꿈의 회랑",
+    "lore": "잠든 왕의 꿈에서 태어난 환영 — 거울의 심판자"
+  },
+  {
+    "name": "황혼의 날개",
+    "lv": 44,
+    "img": "dragon",
+    "hp": 855,
+    "atk": 9,
+    "fx": "hue-rotate(299deg) saturate(1.15)",
+    "region": "꿈의 회랑",
+    "lore": "잠든 왕의 꿈에서 태어난 환영 — 황혼의 날개"
+  },
+  {
+    "name": "몽환룡 오르페",
+    "lv": 45,
+    "img": "dragon",
+    "hp": 903,
+    "atk": 10,
+    "fx": "hue-rotate(308deg) saturate(1.15)",
+    "region": "꿈의 회랑",
+    "lore": "잠든 왕의 꿈에서 태어난 환영 — 몽환룡 오르페"
+  },
+  {
+    "name": "운명의 파편",
+    "lv": 46,
+    "img": "gargoyle",
+    "hp": 915,
+    "atk": 10,
+    "fx": "hue-rotate(306deg) saturate(1.15)",
+    "region": "운명의 왕좌",
+    "lore": "세계를 룰렛에 가둔 운명의 왕과 그 친위대 — 운명의 파편"
+  },
+  {
+    "name": "왕좌의 기사",
+    "lv": 47,
+    "img": "gargoyle",
+    "hp": 946,
+    "atk": 10,
+    "fx": "hue-rotate(315deg) saturate(1.15)",
+    "region": "운명의 왕좌",
+    "lore": "세계를 룰렛에 가둔 운명의 왕과 그 친위대 — 왕좌의 기사"
+  },
+  {
+    "name": "종말의 수문장",
+    "lv": 48,
+    "img": "gargoyle",
+    "hp": 977,
+    "atk": 10,
+    "fx": "hue-rotate(324deg) saturate(1.15)",
+    "region": "운명의 왕좌",
+    "lore": "세계를 룰렛에 가둔 운명의 왕과 그 친위대 — 종말의 수문장"
+  },
+  {
+    "name": "태초의 용",
+    "lv": 49,
+    "img": "dragon",
+    "hp": 1009,
+    "atk": 10,
+    "fx": "hue-rotate(333deg) saturate(1.15)",
+    "region": "운명의 왕좌",
+    "lore": "세계를 룰렛에 가둔 운명의 왕과 그 친위대 — 태초의 용"
+  },
+  {
+    "name": "운명의 왕 아르카나",
+    "lv": 50,
+    "img": "dragon",
+    "hp": 1059,
+    "atk": 11,
+    "fx": "hue-rotate(342deg) saturate(1.15)",
+    "region": "운명의 왕좌",
+    "lore": "세계를 룰렛에 가둔 운명의 왕과 그 친위대 — 운명의 왕 아르카나"
+  }
 ];
 
 var START_WHEEL = ['basic20','basic20','fire25','basic15','coin4','respin','mult2','poison18'];
@@ -1968,7 +2463,7 @@ function dealDamage(base, kind){
   var cap = 10 + (S.relics.indexOf('comboplus') >= 0 ? 5 : 0);
   var cm = 1 + 0.15 * Math.min(S.combo, cap);
   var mult = S.mult;
-  var total = base * mult * cm;
+  var total = base * mult * cm * (1 + (S.round-1)*0.055) * (S.job === 'mage' ? (kind === 'fire' || kind === 'bomb' ? 1.65 : 1.12) : S.job === 'sword' ? (kind === 'slash' || kind === 'heavy' ? 1.5 : 1.12) : 1.15);
   var firstBonus = false;
   if(S.relics.indexOf('firstspin') >= 0 && !S.firstDmgUsed){
     total *= 2;
@@ -2173,7 +2668,7 @@ function tickStatuses(){
 function bossFor(round){
   if(round <= BOSSES.length){
     var b = BOSSES[round - 1];
-    return { name:b.name, lv:b.lv, img:b.img, fx:b.fx || '', hp:b.hp, atk:b.atk };
+    return { name:b.name, lv:b.lv, img:b.img, fx:b.fx || '', hp:b.hp, atk:b.atk, region:b.region, lore:b.lore };
   }
   var extra = round - BOSSES.length;
   var last = BOSSES[BOSSES.length - 1];
@@ -2189,7 +2684,7 @@ function bossFor(round){
 function startRound(){
   var b = bossFor(S.round);
   S.enemy = { name:b.name, lv:b.lv, img:b.img, fx:b.fx, hp:b.hp, maxHp:b.hp, atk:b.atk };
-  S.spins = S.maxSpins;
+  S.spins = S.maxSpins + (S.round <= 5 ? 2 : 0);
   S.mult = 1;
   S.combo = 0;
   S.poison = 0;
@@ -2199,6 +2694,9 @@ function startRound(){
   S.phase = 'idle';
   S.log = [];
   STG.setRound(S.round, b);
+  document.querySelector('#hud .who .nm').textContent = S.job === 'mage' ? '별빛 룬술사' : S.job === 'sword' ? '달빛 검사' : '운명의 견습생';
+  document.getElementById('bossName').title = b.lore || '';
+  if(b.region) log('📖 '+b.region+' · '+b.lore);
   STG.setHero(S.hp, S.maxHp);
   log('ROUND ' + S.round + ' — ' + b.name + ' 등장! (체력 ' + fmt(b.hp) + ')', 'big');
   renderAll();
@@ -2278,7 +2776,7 @@ function roundWin(){
   var lead = S.round === 1 && SPEED > 0 && finish && finish.kind === 'finish' ?
       Math.max(0, 170 - (performance.now() - finish.t0) / SPEED) : 0;
   var perSpin = S.spins * 3;
-  var bonus = 8 + perSpin;
+  var bonus = 15 + Math.floor(S.round/2) + perSpin;
   S.gold += bonus;
   return (lead ? sleep(lead) : Promise.resolve()).then(STG.bossDie).then(function(){
     SFX.win();
@@ -2291,7 +2789,7 @@ function roundWin(){
     if(S.round > S.best){ S.best = S.round; store('rk_best', S.best); }
 
     return sleep(780).then(function(){
-      if(S.round === 5 && !S.clearedOnce){
+      if(S.round === 50 && !S.clearedOnce){
         S.clearedOnce = true;
         showVictory();
       } else {
@@ -2304,7 +2802,16 @@ function roundWin(){
 function nextRound(){
   closeShop();
   S.round += 1;
-  S.hp = Math.min(S.maxHp, S.hp + 10);
+  S.maxHp += 2;
+  S.hp = Math.min(S.maxHp, S.hp + 25);
+  if(S.round === 6 && S.job === 'novice'){
+    S.phase = 'job';
+    showOverlay('<div class="ov-kicker">전직 · 운명의 룬</div><div class="ov-title">당신의 길을 선택하세요</div><div class="ov-rules"><p>검사 — 달빛 기사단의 후계자. 검기와 강타 피해 +50%.</p><p>마법사 — 별빛 신전의 룬술사. 화염과 폭발 피해 +65%.</p></div><div class="ov-actions"><button class="big-btn" id="jobSword">⚔️ 검사 전직</button><button class="big-btn" id="jobMage">🔮 마법사 전직</button></div>');
+    function choose(job){S.job=job;hideOverlay();startRound();}
+    document.getElementById('jobSword').onclick=function(){choose('sword');};
+    document.getElementById('jobMage').onclick=function(){choose('mage');};
+    return;
+  }
   startRound();
 }
 
@@ -2622,13 +3129,13 @@ function showStart(){
     '<div class="ov-kicker">KNIGHT ROULETTE</div>' +
     '<img class="ov-hero" src="' + ASSET_SRC.hero + '" alt="주닝기사">' +
     '<div class="ov-title"><span class="gold">주닝기사</span> 룰렛</div>' +
-    '<div class="ov-sub">은발의 기사가 되어 붉은 달의 성채에서 흑염의 드래곤을 잡아라</div>' +
+    '<div class="ov-sub">운명의 룰렛에 갇힌 왕국. 열 개의 룬을 되찾고 50라운드의 왕좌에 도전하라</div>' +
     '<div class="ov-rules">' +
       '<p>🎡 <b>SPIN</b>을 눌러 룰렛을 돌리고, 정해진 스핀 안에 보스를 잡아라.</p>' +
       '<p>✖️ <b>배수</b>를 겹쳐 두고 ⚔️ <b>강타</b>로 터뜨리면 <b>수백 피해</b>!</p>' +
       '<p>🛒 라운드를 깨면 산타 소녀 상점에서 <b>칸</b>과 <b>유물</b>을 사서 내 판을 개조한다.</p>' +
       '<p>🛡️ 보스는 매 스핀 반격한다. 방패로 막아라.</p>' +
-      '<p>🐉 5라운드에서 <b>흑염의 드래곤</b>이 기다린다.</p>' +
+      '<p>🐉 5라운드 클리어 후 검사 또는 마법사로 전직한다. 최종 목표는 50라운드!</p>' +
     '</div>' +
     '<div class="ov-best">최고 기록 · ROUND <b>' + (S.best || '-') + '</b></div>' +
     '<div class="ov-actions"><button class="big-btn" id="startBtn">▶ 시작하기</button></div>'
@@ -2642,8 +3149,8 @@ function showStart(){
 }
 
 function resetRun(){
-  S.round = 1; S.gold = 0; S.hp = 60; S.maxHp = 60;
-  S.maxSpins = 4; S.spins = 4;
+  S.round = 1; S.gold = 20; S.hp = 100; S.maxHp = 100;
+  S.maxSpins = 7; S.spins = 7; S.job = 'novice';
   S.wheel = START_WHEEL.slice();
   S.relics = []; S.dealt = 0; S.expands = 0; S.spinBuys = 0;
   S.clearedOnce = false;
@@ -2683,8 +3190,8 @@ function showVictory(){
   showOverlay(
     '<img class="ov-dragon" src="' + ASSET_SRC.dragon + '" alt="흑염의 드래곤">' +
     '<div class="ov-victory">VICTORY!</div>' +
-    '<div class="ov-title">흑염의 드래곤 격파</div>' +
-    '<div class="ov-sub">총 피해 ' + fmt(S.dealt) + ' · 붉은 달의 성채를 되찾았다</div>' +
+    '<div class="ov-title">운명의 왕 아르카나 격파</div>' +
+    '<div class="ov-sub">총 피해 ' + fmt(S.dealt) + ' · 열 개의 룬을 되찾고 왕국을 해방했다</div>' +
     '<div class="ov-stats"><span>보유 골드 <b>' + fmt(S.gold) + 'G</b></span><span>유물 <b>' + S.relics.length + '</b></span></div>' +
     '<div class="ov-actions">' +
       '<button class="big-btn" id="endlessBtn">♾️ 무한 모드 도전</button>' +
@@ -2693,7 +3200,6 @@ function showVictory(){
   );
   document.getElementById('endlessBtn').addEventListener('click', function(){
     hideOverlay();
-    S.round = 6;
     openShop(0);
   });
   document.getElementById('stopBtn').addEventListener('click', function(){
