@@ -1400,7 +1400,51 @@ var STG = (function(){
     return { w:w, h:h };
   }
 
-  function bossImg(){ return IMG[V.imgKey]; }
+  // Original procedural boss art: ten species families, five distinct ranks.
+  var bossArtCache = {};
+  function campaignArt(round){
+    if(!Number.isFinite(round)||round<1||round>50)return null;
+    if(bossArtCache[round])return bossArtCache[round];
+    var c=document.createElement('canvas');c.width=320;c.height=320;
+    var q=c.getContext('2d'), zone=Math.floor((round-1)/5), rank=(round-1)%5;
+    var colors=['#69dc86','#a8a9c4','#ff6434','#80ddff','#a2dc39','#e8b35b','#e8e6ff','#a55cff','#ff9edc','#f6cf72'];
+    var col=colors[zone], dark=['#174e36','#35374c','#561a21','#174a79','#35451b','#62401f','#494a86','#291440','#69345e','#33283c'][zone];
+    function shape(points,fill,stroke){q.beginPath();points.forEach(function(p,i){if(i)q.lineTo(p[0],p[1]);else q.moveTo(p[0],p[1]);});q.closePath();q.fillStyle=fill;q.fill();if(stroke){q.strokeStyle=stroke;q.lineWidth=3;q.stroke();}}
+    function oval(x,y,rx,ry,fill){q.beginPath();q.ellipse(x,y,rx,ry,0,0,Math.PI*2);q.fillStyle=fill;q.fill();}
+    function gem(x,y,r){shape([[x,y-r],[x+r*.65,y],[x,y+r],[x-r*.65,y]],col,'#fff2c9');}
+    var grad=q.createLinearGradient(90,65,210,285);grad.addColorStop(0,col);grad.addColorStop(.42,dark);grad.addColorStop(1,'#101222');
+    q.shadowColor=col;q.shadowBlur=12;
+    if(zone===0){
+      for(var j=0;j<rank+2;j++){var x=85+j*150/(rank+1);oval(x,244,28,32,dark);}
+      q.beginPath();q.moveTo(45,260);q.bezierCurveTo(25,200,100,180,110,110-rank*9);q.bezierCurveTo(150,65,215,100,224,165);q.bezierCurveTo(295,190,304,264,255,282);q.lineTo(65,282);q.closePath();q.fillStyle=grad;q.fill();q.strokeStyle=col;q.lineWidth=4;q.stroke();
+      if(rank===4)shape([[110,108],[99,65],[137,83],[160,42],[185,83],[221,65],[210,108]],'#e8b64e','#fff0a2');
+      else for(var j=0;j<rank;j++)gem(120+j*25,110+j%2*16,12);
+    }else if(zone===2||zone===3||zone===4||zone===7){
+      var wing=rank*7;
+      shape([[142,183],[72,70-wing],[14,36],[38,168],[15,217],[100,190],[137,246]],dark,col);
+      shape([[178,183],[248,70-wing],[306,36],[282,168],[305,217],[220,190],[183,246]],dark,col);
+      shape([[125,150],[104,97],[132,116],[143,65],[160,90],[177,65],[188,116],[216,97],[195,150],[212,213],[185,278],[135,278],[108,213]],grad,col);
+      shape([[135,145],[160,164],[185,145],[179,185],[160,198],[141,185]],dark,col);
+      for(var j=0;j<rank+1;j++)gem(160,207+j*12,7);
+      shape([[184,259],[244,278],[285,245],[268,288],[210,300],[165,280]],dark,col);
+    }else{
+      var wide=zone===1?66:zone===5?58:45;
+      if(zone===6||zone===8||zone===9){q.strokeStyle=col;q.lineWidth=5;q.beginPath();q.arc(160,102,70+rank*4,0,Math.PI*2);q.stroke();}
+      if(zone===5){for(var j=0;j<12;j++){var a=j*Math.PI/6;q.save();q.translate(160,150);q.rotate(a);q.fillStyle=col;q.fillRect(-7,-100,14,24);q.restore();}}
+      shape([[160-wide,155],[65-rank*5,120],[40,190],[85,232],[120,205],[110,285],[150,285],[160,235],[170,285],[210,285],[200,205],[235,232],[280,190],[255+rank*5,120],[160+wide,155]],grad,col);
+      shape([[116,151],[112,99],[140,72-rank*4],[160,88],[180,72-rank*4],[208,99],[204,151],[160,179]],dark,col);
+      shape([[123,180],[160,197],[197,180],[185,238],[160,253],[135,238]],grad,col);
+      gem(160,211,17+rank*2);
+      if(zone===9||rank===4)shape([[115,88],[104,42],[142,64],[160,24],[178,64],[216,42],[205,88]],col,'#fff2c9');
+      if(zone===8){oval(80,210,17,28,col);oval(240,210,17,28,col);}
+      if(zone===1||zone===5){shape([[55,185],[24,265],[48,285],[86,205]],dark,col);shape([[265,185],[296,265],[272,285],[234,205]],dark,col);}
+    }
+    q.shadowBlur=0;var ey=zone===0?185:zone===2||zone===3||zone===4||zone===7?143:126;
+    oval(139,ey,12,5,'#10101b');oval(181,ey,12,5,'#10101b');oval(140,ey,6,3,'#fff');oval(180,ey,6,3,'#fff');
+    // Canvas sprites use the same dimensions as image sprites.
+    c.naturalWidth=320;c.naturalHeight=320;bossArtCache[round]=c;return c;
+  }
+  function bossImg(){ return campaignArt(parseInt(String(V.tag).slice(1),10)) || IMG[V.imgKey]; }
 
   /* ---------------- character render ---------------- */
   function drawBoss(t, incA, deadP, bx, by){
@@ -1426,9 +1470,9 @@ var STG = (function(){
     var f = V.flinch;
     var recoil = f && !reducedMotion.matches ? Math.pow(1 - pp(f), 2) * f.force : 0;
     var sx = 1 - breathe * .6 + recoil * .24, sy = 1 + breathe - recoil * .24, rot = recoil * .14;
-    drawSprite(img, bx, by, h, { sx:sx, sy:sy, rot:rot, filter:V.filter });
+    drawSprite(img, bx, by, h, { sx:sx, sy:sy, rot:rot, filter:'none' });
     if(V.boss.flash > 0.02){
-      var sil = silhouette(img, '#ffffff', V.imgKey);
+      var sil = silhouette(img, '#ffffff', V.tag);
       if(sil){
         g.globalAlpha = incA * (1 - deadP) * Math.min(0.92, V.boss.flash) * 0.95;
         drawSprite(sil, bx, by, h, { sx:sx, sy:sy, rot:rot, filter: V.filter });
@@ -2425,7 +2469,7 @@ function hitEnemy(amount, color, sub, big, effect){
   S.enemy.hp = Math.max(0, S.enemy.hp - amount);
   S.dealt += amount;
   var hold = 0;
-  if(S.round === 1){
+  if(S.round >= 1){
     var isTick = effect === 'poison' || sub === '🔥 화상';
     var style = S.enemy.hp === 0 ? 'finish' : big ? 'crit'
                 : isTick ? 'tick' : /^(heavy|blast|fire|block)$/.test(effect) ? 'heavy' : 'normal';
@@ -2438,7 +2482,8 @@ function hitEnemy(amount, color, sub, big, effect){
   }else{
     hitEnemyFx(amount, color, sub, big);
   }
-  if(effect && S.round !== 1) RuneFX.play(effect,'boss');
+  if(effect) RuneFX.play(effect,'boss');
+  if(big || /^(heavy|blast|fire)$/.test(effect)) shake(true);
   if(S.round === 1){
     var label = S.enemy.hp === 0 ? '마무리' : big ? '치명타' :
       sub === '🔥 화상' ? '화상' : effect === 'poison' ? '독' : '명중';
@@ -2683,7 +2728,7 @@ function bossFor(round){
 
 function startRound(){
   var b = bossFor(S.round);
-  S.enemy = { name:b.name, lv:b.lv, img:b.img, fx:b.fx, hp:b.hp, maxHp:b.hp, atk:b.atk };
+  S.enemy = { name:b.name, lv:b.lv, img:b.img, fx:b.fx, hp:b.hp, maxHp:b.hp, atk:b.atk }; S.bossTurns=0;
   S.spins = S.maxSpins + (S.round <= 5 ? 2 : 0);
   S.mult = 1;
   S.combo = 0;
@@ -2735,6 +2780,17 @@ function doSpin(){
 function counterAttack(){
   var e = S.enemy;
   var dmg = e.atk;
+  S.bossTurns=(S.bossTurns||0)+1;
+  var zone=Math.floor((S.round-1)/5)%10, special=S.bossTurns%3===0;
+  if(special){
+    var moves=['점액 폭발','석갑 강타','용암 브레스','빙결 파동','맹독 안개','태엽 과부하','별빛 심판','공허 흡수','악몽 파동','운명의 심판'];
+    dmg=Math.ceil(dmg*(zone===0?1.15:1.45));
+    if(zone===4||zone===7){var heal=Math.min(e.maxHp-e.hp,Math.ceil(e.maxHp*.025));e.hp+=heal;renderEnemy();}
+    if(zone===3&&S.round>5&&S.spins>1)S.spins--;
+    if(zone===5||zone===9)S.shield=Math.floor(S.shield*.7);
+    popup(moves[zone], '#ffcf79','보스 고유 스킬',{px:.65,py:.25,big:true});
+    log('⚠️ '+moves[zone],'big');
+  }
   var absorbed = 0;
   if(S.shield > 0){
     absorbed = Math.min(S.shield, dmg);
