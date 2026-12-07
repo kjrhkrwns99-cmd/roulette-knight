@@ -423,7 +423,7 @@ button{font-family:inherit;cursor:pointer;touch-action:manipulation}
 @keyframes runeShard{0%{transform:scale(.55);opacity:0}15%{opacity:.98}100%{transform:translate(var(--dx),var(--dy)) rotate(var(--rr)) scale(.48);opacity:0}}
 @media (prefers-reduced-motion:reduce){.runeFx em,.runeFx b{display:none}.runeFx i{animation:none;opacity:.78}}
 
-</style>
+.job-preview{display:grid;grid-template-columns:1fr 1fr;gap:8px}.job-preview figure{margin:0;text-align:center;min-width:0;border-radius:10px;background:radial-gradient(ellipse at 50% 72%,#3b528154,transparent 66%)}.job-preview figure:nth-child(2){background:radial-gradient(ellipse at 50% 72%,#9452ba4f,transparent 66%)}.job-preview img{width:100%;height:clamp(80px,20vh,146px);object-fit:contain;display:block}.job-preview figcaption{padding:5px}.job-preview figcaption b,.job-preview figcaption span{display:block}.job-preview figcaption span{font-size:11px;color:#e8d9fa}</style>
 <script>
 window.SpinParticleFX = (() => {
   let canvas, ctx, particles=[], rings=[], raf=0, last=0;
@@ -462,7 +462,7 @@ window.SpinParticleFX = (() => {
 
 <div id="app">
   <header id="hud">
-    <div class="avatar" id="avatarBox"><img id="avatarImg" src="assets/hero_knight.png" alt="주닝기사"></div>
+    <div class="avatar" id="avatarBox"><img id="avatarImg" src="assets/hero-art-novice.webp" alt="주닝기사"></div>
     <div class="who">
       <div class="top"><span class="lv" id="lvNum">Lv.45</span><span class="nm">주닝기사</span></div>
       <div id="heroBarWrap"><div id="heroBar"></div><b id="heroHpTxt">60 / 60</b></div>
@@ -1244,12 +1244,58 @@ var MAX_SLOTS = 12;
    ========================================================= */
 var ASSET_SRC = {
   bg:     'assets/bg_arena.png',
-  hero:   'assets/hero_knight.png',
+  hero:   'assets/hero-art-novice.webp',
+  sword:  'assets/hero-art-sword.webp',
+  mage:   'assets/hero-art-mage.webp',
   slime:  'assets/boss_slime.png',
   gargoyle:'assets/boss_gargoyle.png',
   dragon: 'assets/boss_dragon.png',
   santa:  'assets/npc_santa.png'
 };
+/* Original campaign art atlases. Only the current/next batch is downloaded. */
+var bossAtlasRanges = ['01-10','11-20','21-30','31-40','41-50'];
+var bossAtlases = [], campaignImages = [];
+var BOSS_AURAS = ['#a5e98d','#d5bb9a','#ff7f44','#86ddff','#9bd95a','#f0bc67','#ead6ff','#a16fff','#ffb2d3','#ffd884'];
+function requestBossAtlas(round) {
+  var group = Math.floor((Math.max(1,Math.min(round,50))-1)/10);
+  if (bossAtlases[group]) return;
+  var image = new Image();
+  image.decoding = 'async';
+  bossAtlases[group] = {image:image, ready:false};
+  image.onload = function() { bossAtlases[group].ready = image.naturalWidth === 1520 && image.naturalHeight === 608; };
+  image.onerror = function(){ bossAtlases[group].ready = false; };
+  image.src = 'assets/boss-art-' + bossAtlasRanges[group] + '.webp';
+}
+function getBossPortrait(round) {
+  if (!Number.isInteger(round) || round < 1 || round > 50) return null;
+  if (campaignImages[round]) return campaignImages[round];
+  var group = Math.floor((round-1)/10);
+  requestBossAtlas(round);
+  var a = bossAtlases[group];
+  if (!a || !a.ready) return null;
+  var i = (round-1)%10, size = 304;
+  var tile = document.createElement('canvas');
+  tile.width = tile.height = tile.naturalWidth = tile.naturalHeight = size;
+  tile.campaignId = round;
+  tile.getContext('2d').drawImage(a.image,(i%5)*size,Math.floor(i/5)*size,size,size,0,0,size,size);
+  campaignImages[round] = tile;
+  return tile;
+}
+function preloadBossArt(round) {
+  requestBossAtlas(round);
+  if (round % 10 >= 8 && round <= 48) requestBossAtlas(round + 3);
+}
+function heroAssetKey(job) {
+  return job === 'sword' || job === 'mage' ? job : 'hero';
+}
+function visualSkill(key) {
+  return {
+    mooncut:['#a9eaff','arc'], crossblade:['#d3f4ff','cross'], swordstorm:['#73c6ff','spin'],
+    arcane:['#c994ff','burst'], meteor:['#ff9459','rise'], thunder:['#e5b4ff','strike'],
+    swordUltimate:['#d7f8ff','cross'], mageUltimate:['#d1a8ff','strike']
+  }[key] || null;
+}
+
 var IMG = {};
 var loadFailed = [];
 
@@ -1481,7 +1527,7 @@ var STG = (function(){
     // Canvas sprites use the same dimensions as image sprites.
     c.naturalWidth=320;c.naturalHeight=320;bossArtCache[round]=c;return c;
   }
-  function bossImg(){ return campaignArt(parseInt(String(V.tag).slice(1),10)) || IMG[V.imgKey]; }
+  function bossImg(){ var round=parseInt(String(V.tag).slice(1),10); return getBossPortrait(round) || campaignArt(round) || IMG[V.imgKey]; }
 
   /* ---------------- character render ---------------- */
   function drawBoss(t, incA, deadP, bx, by){
@@ -1498,10 +1544,12 @@ var STG = (function(){
       g.translate(-bx, -by + deadP * 6);
     }
     // The starter slime has a soft mint halo; the others keep their menace glow.
-    var starter = V.tag === 'R1';
+    var round = parseInt(String(V.tag).slice(1),10);
+    var chapter = Math.min(9,Math.max(0,Math.floor(((round||1)-1)/5)));
+    var starter = round <= 5, accent = BOSS_AURAS[chapter];
     var rg = g.createRadialGradient(bx, by - h * 0.45, 2, bx, by - h * 0.45, h * 0.52);
-    rg.addColorStop(0, starter ? 'rgba(143,240,139,.18)' : 'rgba(190,70,255,.26)');
-    rg.addColorStop(1, starter ? 'rgba(143,240,139,0)' : 'rgba(190,70,255,0)');
+    rg.addColorStop(0, accent + (starter ? '32' : '3c'));
+    rg.addColorStop(1, accent + '00');
     g.fillStyle = rg;
     g.beginPath(); g.arc(bx, by - h * 0.45, h * 0.52, 0, TAU); g.fill();
 
@@ -1510,7 +1558,7 @@ var STG = (function(){
     var sx = 1 - breathe * .6 + recoil * .24, sy = 1 + breathe - recoil * .24, rot = recoil * .14;
     drawSprite(img, bx, by, h, { sx:sx, sy:sy, rot:rot, filter:'none' });
     if(V.boss.flash > 0.02){
-      var sil = silhouette(img, '#ffffff', V.tag);
+      var sil = silhouette(img, '#ffffff', V.tag + (img.campaignId?'new':'fallback'));
       if(sil){
         g.globalAlpha = incA * (1 - deadP) * Math.min(0.92, V.boss.flash) * 0.95;
         drawSprite(sil, bx, by, h, { sx:sx, sy:sy, rot:rot, filter: V.filter });
@@ -1522,6 +1570,8 @@ var STG = (function(){
 
   var jobArt={};
   function jobSprite(job){
+    var portrait=IMG[heroAssetKey(job)];
+    if(portrait)return portrait;
     if(job!=='mage'&&job!=='sword')return IMG.hero;
     if(jobArt[job])return jobArt[job];
     var c=document.createElement('canvas');c.width=240;c.height=320;c.naturalWidth=240;c.naturalHeight=320;
@@ -1972,6 +2022,7 @@ var STG = (function(){
       V.imgKey = boss.img || 'slime';
       V.filter = boss.fx || '';
       V.name = boss.name; V.tag = 'R' + round; V.atk = boss.atk;
+      preloadBossArt(round);
       V.hp = boss.hp; V.maxHp = boss.hp;
       V.incoming = { t0: now(), dur: ms(640) };
       V.dead = null; V.gone = false; V.swing = null; V.slash = null; V.ring = null;
@@ -2355,7 +2406,7 @@ async function castUltimate(){
   try{
     for(var i=0;i<(mage?3:5)&&S.enemy.hp>0;i++){
       await STG.attack(mage?'bomb':'heavy');
-      var hold=hitEnemy(Math.round((mage?100:60)*(1+(S.round-1)*.055)),mage?'#bc8cff':'#9ce8ff',name,true,mage?'blast':'heavy');
+      var hold=hitEnemy(Math.round((mage?100:60)*(1+(S.round-1)*.055)),mage?'#bc8cff':'#9ce8ff',name,true,mage?'blast':'heavy',mage?'mageUltimate':'swordUltimate');
       await sleep(Math.max(90,hold||0));
     }
     if(S.enemy.hp<=0)await roundWin();else{S.phase='idle';renderAll();}
@@ -2398,6 +2449,9 @@ function renderEnemy(){
 }
 
 function renderPlayer(){
+  var av=$('#avatarImg'), icon=ASSET_SRC[heroAssetKey(S.job)];
+  if(av.getAttribute('src')!==icon){av.src=icon;}
+  av.alt = S.job==='mage'?'주닝기사 마법사':S.job==='sword'?'주닝기사 검사':'주닝기사';
   STG.setHero(S.hp, S.maxHp);
   var pct = clamp(S.hp / S.maxHp, 0, 1);
   $('#heroBar').style.width = (pct * 100).toFixed(1) + '%';
@@ -2521,8 +2575,9 @@ var RuneFX = (function(){
 };
   var urls={};
   Object.keys(glyphs).forEach(function(k){urls[k]='url("data:image/svg+xml,'+encodeURIComponent(glyphs[k])+'")';});
-  function play(type,where){
+  function play(type,where,skillArt){
     var p=profiles[type]; if(!p)return;
+    if(skillArt)p=[p[0],skillArt[0],p[2],p[3],skillArt[1]];
     var host=$('#fx'), target=where==='wheel'?wheelBox:$('#stage');
     if(!host||!target)return;
     var r=target.getBoundingClientRect(); if(r.width<1||r.height<1)return;
@@ -2540,7 +2595,7 @@ var RuneFX = (function(){
     for(var n=0;!lite&&n<p[2];n++){
       var part=document.createElement('em');
       var t=n/Math.max(1,p[2]-1), rad=p[3]*(.63+.37*((n%3)/2));
-      var angle=p[4]==='rise'?(-Math.PI*.91+t*Math.PI*.82):p[4]==='arc'?(-Math.PI*.76+t*Math.PI*1.08):t*Math.PI*2+(p[4]==='spin'?.4:0);
+      var angle=p[4]==='cross'?((n%4)*Math.PI/2+Math.PI/4+(n%2?.13:-.13)):p[4]==='strike'?(-Math.PI*.50+(t-.5)*Math.PI*.43):p[4]==='rise'?(-Math.PI*.91+t*Math.PI*.82):p[4]==='arc'?(-Math.PI*.76+t*Math.PI*1.08):t*Math.PI*2+(p[4]==='spin'?.4:0);
       part.style.setProperty('--dx',Math.round(Math.cos(angle)*rad)+'px');
       part.style.setProperty('--dy',Math.round(Math.sin(angle)*rad)+'px');
       part.style.setProperty('--rr',(n%2?1:-1)*(n*23+45)+'deg');
@@ -2554,7 +2609,7 @@ var RuneFX = (function(){
   return {play:play};
 })();
 
-function hitEnemy(amount, color, sub, big, effect){
+function hitEnemy(amount, color, sub, big, effect, skillKey){
   try { window.SpinParticleFX.play(effect, color, big); } catch(e) { console.warn('Particle FX',e); }
   amount = Math.max(1, Math.round(amount));
   var removed = Math.min(S.enemy.hp, amount);
@@ -2576,7 +2631,7 @@ function hitEnemy(amount, color, sub, big, effect){
   }else{
     hitEnemyFx(amount, color, sub, big);
   }
-  if(effect) RuneFX.play(effect,'boss');
+  if(effect) RuneFX.play(effect,'boss',visualSkill(skillKey));
   if(big || /^(heavy|blast|fire)$/.test(effect)) shake(true);
   if(S.round === 1){
     var label = S.enemy.hp === 0 ? '마무리' : big ? '치명타' :
@@ -2598,7 +2653,7 @@ function hitEnemyFx(amount, color, sub, big){
   shake(amount > 120);
 }
 
-function dealDamage(base, kind){
+function dealDamage(base, kind, skillKey){
   var cap = 10 + (S.relics.indexOf('comboplus') >= 0 ? 5 : 0);
   var cm = 1 + 0.15 * Math.min(S.combo, cap);
   var mult = S.mult;
@@ -2622,8 +2677,9 @@ function dealDamage(base, kind){
   if(mult > 1) SFX.mult();
   renderStats();
   return STG.attack(kind || 'slash').then(function(){
-    var hold = hitEnemy(total, kind === 'fire' ? '#ffae65' : mult > 1 ? '#ffd24a' : '#ff6b9d',
-      bits.join(' '), total >= 100, kind === 'bomb' ? 'blast' : (kind || 'slash'));
+    var art=visualSkill(skillKey);
+    var hold = hitEnemy(total, mult > 1 ? '#ffd24a' : art ? art[0] : kind === 'fire' ? '#ffae65' : '#ff6b9d',
+      bits.join(' '), total >= 100, kind === 'bomb' ? 'blast' : (kind || 'slash'),skillKey);
     return hold ? new Promise(function(resolve){setTimeout(function(){resolve(total);}, hold);}) : total;
   });
 }
@@ -2651,7 +2707,7 @@ function resolveEffect(idx, depth){
       log(d.emoji + ' ' + d.name + ' ' + base + ' 피해');
     }
     var atkKind = d.kind || (key === 'boom55' ? 'bomb' : key === 'heavy35' ? 'heavy' : (d.burn ? 'fire' : 'slash'));
-    return dealDamage(base, atkKind).then(function(dealt){
+    return dealDamage(base, atkKind,key).then(function(dealt){
       if(dealt > 0 && S.burn > 0) renderEnemy();
       return sleep(60);
     });
@@ -2956,7 +3012,7 @@ function nextRound(){
   S.hp = Math.min(S.maxHp, S.hp + 25);
   if(S.round === 6 && S.job === 'novice'){
     S.phase = 'job';
-    showOverlay('<div class="ov-kicker">전직 · 운명의 룬</div><div class="ov-title">당신의 길을 선택하세요</div><div class="ov-rules"><p>검사 — 달빛 기사단의 후계자. 검기와 강타 피해 +50%.</p><p>마법사 — 별빛 신전의 룬술사. 화염과 폭발 피해 +65%.</p></div><div class="ov-actions"><button class="big-btn" id="jobSword">⚔️ 검사 전직</button><button class="big-btn" id="jobMage">🔮 마법사 전직</button></div>');
+    showOverlay('<div class="ov-kicker">전직 · 운명의 룬</div><div class="ov-title">당신의 길을 선택하세요</div><div class="ov-rules"><div class="job-preview"><figure><img src="assets/hero-art-sword.webp" alt=""><figcaption><b>검사</b><span>검기·강타 +50%</span></figcaption></figure><figure><img src="assets/hero-art-mage.webp" alt=""><figcaption><b>마법사</b><span>화염·폭발 +65%</span></figcaption></figure></div></div><div class="ov-actions"><button class="big-btn" id="jobSword">⚔️ 검사 전직</button><button class="big-btn" id="jobMage">🔮 마법사 전직</button></div>');
     function choose(job){S.job=job;S.ult=0;var skills=JOB_SKILLS[job],n=0;S.wheel=S.wheel.map(function(k){return CHIP_DEFS[k].type==='dmg'?skills[(n++)%skills.length]:k;});hideOverlay();startRound();}
     document.getElementById('jobSword').onclick=function(){choose('sword');};
     document.getElementById('jobMage').onclick=function(){choose('mage');};
@@ -3463,6 +3519,7 @@ window.__rk = {
   _forceIdx: null,
   force: function(i){ window.__rk._forceIdx = i; },
   chipDefs: CHIP_DEFS,
+  artId: function(round){var c=getBossPortrait(round);return c ? c.campaignId : null;},
   relics: RELIC_DEFS,
   spin: doSpin,
   render: renderAll,
