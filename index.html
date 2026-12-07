@@ -479,7 +479,7 @@ window.SpinParticleFX = (() => {
   <section id="stage" aria-label="전투 무대">
     <canvas id="stageCanvas"></canvas>
     <div id="bossPlate">
-      <div class="bp-head"><span class="skull">☠</span><span id="bossName">어둠의 킹 슬라임</span><span id="bossLv">Lv.50</span></div>
+      <div class="bp-head"><span class="skull" id="bossMark" aria-hidden="true">🌱</span><span id="bossName">어둠의 킹 슬라임</span><span id="bossLv">Lv.50</span></div>
       <div class="bp-bar"><i id="bossTrail" aria-hidden="true"></i><i id="bossBar"></i><b id="bossPct">100%</b></div>
     </div>
   </section>
@@ -1402,6 +1402,37 @@ var STG = (function(){
     return { w:w, h:h };
   }
 
+  // Round-one mascot only. Drawn once and cached by campaignArt.
+  function paintMossSlime(q){
+    function grad(x,y,X,Y,stops){var g=q.createLinearGradient(x,y,X,Y);stops.forEach(function(s){g.addColorStop(s[0],s[1]);});return g;}
+    function path(d,fill,stroke,w){var p=new Path2D(d);if(fill){q.fillStyle=fill;q.fill(p);}if(stroke){q.strokeStyle=stroke;q.lineWidth=w;q.stroke(p);}}
+    function oval(x,y,rx,ry,fill,ang){q.beginPath();q.ellipse(x,y,rx,ry,ang||0,0,TAU);q.fillStyle=fill;q.fill();}
+    q.lineJoin='round';q.lineCap='round';
+    var body='M 24 239 C 26 215 43 197 53 175 C 71 131 87 94 123 78 C 157 63 198 73 224 99 C 247 121 249 156 269 182 C 290 208 308 224 303 251 C 297 281 254 294 163 295 C 82 296 20 280 24 239 Z';
+    path(body,grad(116,72,176,293,[[0,'#fcffcd'],[.21,'#ddff97'],[.53,'#9cea64'],[.79,'#55b765'],[1,'#257955']]),'#153d36',8);
+    q.save();q.clip(new Path2D(body));
+    path('M 15 238 C 52 245 72 261 120 270 C 168 279 247 270 309 233 L 325 310 L 5 320 Z',grad(141,242,141,306,[[0,'#45ab62'],[1,'#237d57']]));
+    path('M 44 253 C 100 279 215 295 286 255',null,'#9ade88',5);
+    path('M 64 170 C 82 117 99 93 132 86 C 150 83 172 86 186 92 C 165 99 127 94 101 126 C 85 145 81 162 64 170 Z','#fffddd');
+    oval(65,185,9,5,'#f8ffcc',-0.8);
+    oval(238,197,8,5,'#cbf69a',.46);oval(248,208,5,4,'#caef97');
+    oval(263,237,7,4,'#b9ef91');oval(63,226,8,5,'#d9f995');
+    q.restore();
+    var stem=grad(131,49,200,107,[[0,'#d6ff92'],[.5,'#78cd60'],[1,'#3c934d']]);
+    path('M 155 87 Q 163 62 161 49',null,'#276448',8);
+    path('M 161 70 C 143 66 127 56 129 37 C 150 34 164 45 161 70 Z',stem,'#276448',4);
+    path('M 160 70 C 169 44 186 39 209 47 C 199 69 183 77 160 70 Z',stem,'#276448',4);
+    path('M 137 44 Q 152 50 159 65 M 198 50 Q 184 56 167 67',null,'#e7ffa1',3);
+    path('M 217 87 C 216 101 226 113 241 112 C 235 122 223 124 214 118 C 203 111 204 94 217 87 Z',grad(209,88,237,126,[[0,'#fffbd2'],[.6,'#ffeab2'],[1,'#f3ae53']]),'#966137',3.5);
+    var eyes=grad(0,163,0,211,[[0,'#24413d'],[1,'#18302e']]);
+    [112,187].forEach(function(x){
+      oval(x,186,22,29,eyes);oval(x-4,175,9,10,'#ffffef');oval(x+8,199,4,5,'#99dabb');
+    });
+    oval(76,213,16,8,'#f7ba9a',-.1);oval(223,212,16,8,'#f7ba9a',.1);
+    path('M 139 210 Q 150 218 163 209 Q 158 230 149 230 Q 141 228 139 210 Z','#2b5240');
+    path('M 144 225 Q 150 221 157 224 Q 151 233 144 225 Z','#f79a8d');
+  }
+
   // Original procedural boss art: ten species families, five distinct ranks.
   var bossArtCache = {};
   function campaignArt(round){
@@ -1409,6 +1440,10 @@ var STG = (function(){
     if(bossArtCache[round])return bossArtCache[round];
     var c=document.createElement('canvas');c.width=320;c.height=320;
     var q=c.getContext('2d'), zone=Math.floor((round-1)/5), rank=(round-1)%5;
+    if(round===1){
+      paintMossSlime(q);
+      c.naturalWidth=320;c.naturalHeight=320;bossArtCache[round]=c;return c;
+    }
     var colors=['#69dc86','#a8a9c4','#ff6434','#80ddff','#a2dc39','#e8b35b','#e8e6ff','#a55cff','#ff9edc','#f6cf72'];
     var col=colors[zone], dark=['#174e36','#35374c','#561a21','#174a79','#35451b','#62401f','#494a86','#291440','#69345e','#33283c'][zone];
     function shape(points,fill,stroke){q.beginPath();points.forEach(function(p,i){if(i)q.lineTo(p[0],p[1]);else q.moveTo(p[0],p[1]);});q.closePath();q.fillStyle=fill;q.fill();if(stroke){q.strokeStyle=stroke;q.lineWidth=3;q.stroke();}}
@@ -1462,10 +1497,11 @@ var STG = (function(){
       g.scale(1 - deadP * 0.5, 1 - deadP * 0.5);
       g.translate(-bx, -by + deadP * 6);
     }
-    // menace glow
+    // The starter slime has a soft mint halo; the others keep their menace glow.
+    var starter = V.tag === 'R1';
     var rg = g.createRadialGradient(bx, by - h * 0.45, 2, bx, by - h * 0.45, h * 0.52);
-    rg.addColorStop(0, 'rgba(190,70,255,.26)');
-    rg.addColorStop(1, 'rgba(190,70,255,0)');
+    rg.addColorStop(0, starter ? 'rgba(143,240,139,.18)' : 'rgba(190,70,255,.26)');
+    rg.addColorStop(1, starter ? 'rgba(143,240,139,0)' : 'rgba(190,70,255,0)');
     g.fillStyle = rg;
     g.beginPath(); g.arc(bx, by - h * 0.45, h * 0.52, 0, TAU); g.fill();
 
@@ -2350,6 +2386,7 @@ function renderEnemy(){
   $('#bossBar').style.width = barWidth;
   $('#bossPct').textContent = Math.round(pct * 100) + '%';
   $('#bossName').textContent = e.name;
+  $('#bossMark').textContent = S.round === 1 ? '🌱' : '☠';
   $('#bossLv').textContent = 'Lv.' + (e.lv || 50);
   var parts = [];
   if(S.poison > 0) parts.push({ t: '☠️ 독 ' + S.poison, c: '#8ff0a4' });
