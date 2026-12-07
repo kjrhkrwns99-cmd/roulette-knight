@@ -462,7 +462,7 @@ window.SpinParticleFX = (() => {
 
 <div id="app">
   <header id="hud">
-    <div class="avatar" id="avatarBox"><img id="avatarImg" src="assets/hero-art-novice.webp" alt="주닝기사"></div>
+    <div class="avatar" id="avatarBox"><img id="avatarImg" src="assets/hero-chibi-novice.webp" alt="주닝기사"></div>
     <div class="who">
       <div class="top"><span class="lv" id="lvNum">Lv.45</span><span class="nm">주닝기사</span></div>
       <div id="heroBarWrap"><div id="heroBar"></div><b id="heroHpTxt">60 / 60</b></div>
@@ -1244,9 +1244,9 @@ var MAX_SLOTS = 12;
    ========================================================= */
 var ASSET_SRC = {
   bg:     'assets/bg_arena.png',
-  hero:   'assets/hero-art-novice.webp',
-  sword:  'assets/hero-art-sword.webp',
-  mage:   'assets/hero-art-mage.webp',
+  hero:   'assets/hero-chibi-novice.webp',
+  sword:  'assets/hero-chibi-sword.webp',
+  mage:   'assets/hero-chibi-mage.webp',
   slime:  'assets/boss_slime.png',
   gargoyle:'assets/boss_gargoyle.png',
   dragon: 'assets/boss_dragon.png',
@@ -1362,7 +1362,7 @@ var STG = (function(){
   function gy(){ return H * 0.845; }
   function heroX(){ return W * 0.255; }
   function bossX(){ return W * (V.imgKey === 'dragon' ? 0.735 : 0.745); }
-  function heroH(){ return H * 0.53; }
+  function heroH(){ return H * 0.455; }
   function bossH(){
     if(V.imgKey === 'slime') return H * 0.40;
     if(V.imgKey === 'dragon') return H * 0.60;
@@ -1814,7 +1814,7 @@ var STG = (function(){
 
     // shadows
     g.fillStyle = 'rgba(2,0,8,.5)';
-    g.beginPath(); g.ellipse(heroX() + V.hero.dx + dash * W * 0.20, baseY + 1.5, 26 * k, 6.5 * k, 0, 0, TAU); g.fill();
+    g.beginPath(); g.ellipse(heroX() + V.hero.dx + dash * W * 0.20, baseY + 1.5, 22 * k, 5.5 * k, 0, 0, TAU); g.fill();
     if(!V.gone){
       g.beginPath(); g.ellipse(bx, baseY + 1.5, Math.min(bh * 0.42, W * 0.24), 8 * k, 0, 0, TAU); g.fill();
     }
@@ -3012,7 +3012,7 @@ function nextRound(){
   S.hp = Math.min(S.maxHp, S.hp + 25);
   if(S.round === 6 && S.job === 'novice'){
     S.phase = 'job';
-    showOverlay('<div class="ov-kicker">전직 · 운명의 룬</div><div class="ov-title">당신의 길을 선택하세요</div><div class="ov-rules"><div class="job-preview"><figure><img src="assets/hero-art-sword.webp" alt=""><figcaption><b>검사</b><span>검기·강타 +50%</span></figcaption></figure><figure><img src="assets/hero-art-mage.webp" alt=""><figcaption><b>마법사</b><span>화염·폭발 +65%</span></figcaption></figure></div></div><div class="ov-actions"><button class="big-btn" id="jobSword">⚔️ 검사 전직</button><button class="big-btn" id="jobMage">🔮 마법사 전직</button></div>');
+    showOverlay('<div class="ov-kicker">전직 · 운명의 룬</div><div class="ov-title">당신의 길을 선택하세요</div><div class="ov-rules"><div class="job-preview"><figure><img src="assets/hero-chibi-sword.webp" alt=""><figcaption><b>검사</b><span>검기·강타 +50%</span></figcaption></figure><figure><img src="assets/hero-chibi-mage.webp" alt=""><figcaption><b>마법사</b><span>화염·폭발 +65%</span></figcaption></figure></div></div><div class="ov-actions"><button class="big-btn" id="jobSword">⚔️ 검사 전직</button><button class="big-btn" id="jobMage">🔮 마법사 전직</button></div>');
     function choose(job){S.job=job;S.ult=0;var skills=JOB_SKILLS[job],n=0;S.wheel=S.wheel.map(function(k){return CHIP_DEFS[k].type==='dmg'?skills[(n++)%skills.length]:k;});hideOverlay();startRound();}
     document.getElementById('jobSword').onclick=function(){choose('sword');};
     document.getElementById('jobMage').onclick=function(){choose('mage');};
