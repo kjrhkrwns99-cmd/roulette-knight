@@ -423,7 +423,11 @@ button{font-family:inherit;cursor:pointer;touch-action:manipulation}
 @keyframes runeShard{0%{transform:scale(.55);opacity:0}15%{opacity:.98}100%{transform:translate(var(--dx),var(--dy)) rotate(var(--rr)) scale(.48);opacity:0}}
 @media (prefers-reduced-motion:reduce){.runeFx em,.runeFx b{display:none}.runeFx i{animation:none;opacity:.78}}
 
-.job-preview{display:grid;grid-template-columns:1fr 1fr;gap:8px}.job-preview figure{margin:0;text-align:center;min-width:0;border-radius:10px;background:radial-gradient(ellipse at 50% 72%,#3b528154,transparent 66%)}.job-preview figure:nth-child(2){background:radial-gradient(ellipse at 50% 72%,#9452ba4f,transparent 66%)}.job-preview img{width:100%;height:clamp(80px,20vh,146px);object-fit:contain;display:block}.job-preview figcaption{padding:5px}.job-preview figcaption b,.job-preview figcaption span{display:block}.job-preview figcaption span{font-size:11px;color:#e8d9fa}</style>
+.job-preview{display:grid;grid-template-columns:1fr 1fr;gap:8px}.job-preview figure{margin:0;text-align:center;min-width:0;border-radius:10px;background:radial-gradient(ellipse at 50% 72%,#3b528154,transparent 66%)}.job-preview figure:nth-child(2){background:radial-gradient(ellipse at 50% 72%,#9452ba4f,transparent 66%)}.job-preview img{width:100%;height:clamp(80px,20vh,146px);object-fit:contain;display:block}.job-preview figcaption{padding:5px}.job-preview figcaption b,.job-preview figcaption span{display:block}.job-preview figcaption span{font-size:11px;color:#e8d9fa}#heroBarWrap{height:16px}#heroBarWrap b{display:flex;align-items:center;justify-content:center;line-height:1;font-size:10px;text-shadow:0 1px 3px #000}
+#turnTools,#spinHistory{display:flex;align-items:center;gap:4px;flex-wrap:wrap;font-size:11px}#intent{flex:1 1 120px;color:#ffe1a4;font-weight:800}#turnTools button{color:#fff;background:#30194f;border:1px solid #8263ac;border-radius:8px;padding:5px 7px;font:inherit;font-weight:800;min-height:28px}#turnTools button[aria-pressed=true]{background:#305881}#turnTools button:disabled{opacity:.55}#spinHistory span,.synergy{border:1px solid #675280;border-radius:7px;color:#eadcff;background:#27173d;font-size:10px;padding:2px 5px}.synergy{display:block;line-height:1.2;margin-top:4px}
+#placeBar .pickslots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-top:4px}#placeBar .pickslots button{padding:4px 2px;font-size:10px}
+.burst{animation:runePop .45s ease-out}@keyframes runePop{35%{filter:drop-shadow(0 0 10px #ffd07b) brightness(1.4);transform:scale(1.04)}}@media(prefers-reduced-motion:reduce){.burst{animation:none}}
+</style>
 <script>
 window.SpinParticleFX = (() => {
   let canvas, ctx, particles=[], rings=[], raf=0, last=0;
@@ -451,6 +455,9 @@ window.SpinParticleFX = (() => {
   return {play};
 })();
 </script>
+<link rel="preload" as="image" href="assets/hero-chibi-novice.webp">
+<link rel="preload" as="image" href="assets/boss_slime.png">
+<link rel="preload" as="image" href="assets/npc_santa.png">
 </head>
 <body>
 
@@ -464,7 +471,7 @@ window.SpinParticleFX = (() => {
   <header id="hud">
     <div class="avatar" id="avatarBox"><img id="avatarImg" src="assets/hero-chibi-novice.webp" alt="주닝기사"></div>
     <div class="who">
-      <div class="top"><span class="lv" id="lvNum">Lv.45</span><span class="nm">주닝기사</span></div>
+      <div class="top"><span class="lv" id="lvNum">R1</span><span class="nm">주닝기사</span></div>
       <div id="heroBarWrap"><div id="heroBar"></div><b id="heroHpTxt">60 / 60</b></div>
     </div>
     <div class="hud-right">
@@ -479,7 +486,7 @@ window.SpinParticleFX = (() => {
   <section id="stage" aria-label="전투 무대">
     <canvas id="stageCanvas"></canvas>
     <div id="bossPlate">
-      <div class="bp-head"><span class="skull" id="bossMark" aria-hidden="true">🌱</span><span id="bossName">어둠의 킹 슬라임</span><span id="bossLv">Lv.50</span></div>
+      <div class="bp-head"><span class="skull" id="bossMark" aria-hidden="true">🌱</span><span id="bossName">이끼 슬라임</span><span id="bossLv">Lv.1</span></div>
       <div class="bp-bar"><i id="bossTrail" aria-hidden="true"></i><i id="bossBar"></i><b id="bossPct">100%</b></div>
     </div>
   </section>
@@ -499,6 +506,7 @@ window.SpinParticleFX = (() => {
   </div>
 
   <aside id="sideCol">
+<div id="turnTools"><b id="intent">전투 대기 중</b><button id="guardLock" aria-pressed="false">🛡️ 방패 고정</button><button id="speedToggle" aria-pressed="false">1×</button></div><div id="spinHistory" aria-label="최근 스핀"></div>
     <div id="relicStrip" class="hidden"></div>
     <div id="statRow">
       <div class="stat" id="comboStat"><span>콤보</span><b id="comboVal">x1.00</b></div>
@@ -510,14 +518,14 @@ window.SpinParticleFX = (() => {
     <div id="sideInfo" class="side-info">
       <div class="si-card">
         <div class="si-title">전장 정보</div>
-        <div class="si-row">현재 보스<b id="siBoss">-</b></div>
-        <div class="si-row">보스 공격력<b id="siAtk">-</b></div>
-        <div class="si-row">다음 상대<b id="siNext">-</b></div>
-        <div class="si-row">룰렛 칸 / 유물<b id="siWheel">-</b></div>
+        <div class="si-row">현재 보스<b id="siBoss">대기 중</b></div>
+        <div class="si-row">보스 공격력<b id="siAtk">대기 중</b></div>
+        <div class="si-row">다음 상대<b id="siNext">대기 중</b></div>
+        <div class="si-row">룰렛 칸 / 유물<b id="siWheel">대기 중</b></div>
       </div>
       <div class="si-card">
         <div class="si-title">TIP</div>
-        <div class="si-tip">✖️ <b>배수 칸</b>은 중첩된다. 두세 번 모은 뒤 <b>강타(45)</b>나 <b>폭발(65)</b>을 노려라.</div>
+        <div class="si-tip">✖️ <b>배수 칸</b>은 중첩된다. 배수가 쌓이면 다음 공격 칸의 피해가 커진다.</div>
         <div class="si-tip">🛡️ <b>방패</b>를 쌓으면 보스 반격을 흡수한다. 반격이 아플 때 사 두자.</div>
       </div>
     </div>
@@ -1299,6 +1307,11 @@ function visualSkill(key) {
 var IMG = {};
 var loadFailed = [];
 
+document.addEventListener('error',function(e){
+ var img=e.target;if(img.tagName!=='IMG'||img.dataset.fallback)return;
+ img.dataset.fallback='1';var symbol=img.classList.contains('npc-img')?'🎅':img.classList.contains('ov-dragon')?'🐉':'⚔️';
+ img.src='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80"><rect width="80" height="80" rx="15" fill="#231438"/><text x="40" y="53" font-size="36" text-anchor="middle">'+symbol+'</text></svg>');
+},true);
 function loadAssets(onProgress){
   var keys = Object.keys(ASSET_SRC), done = 0;
   return Promise.all(keys.map(function(k){
@@ -2201,6 +2214,26 @@ var S = {
   log:[]
 };
 
+var RUN_KEY='kr_saved_run_v1';
+var saveFields=['round','gold','hp','maxHp','spins','maxSpins','wheel','relics','dealt','expands','spinBuys','job','ult','clearedOnce','endless','lastBonus'];
+function clearSave(){try{localStorage.removeItem(RUN_KEY);}catch(e){}}
+function saveRun(){
+ if(S.phase!=='shop'&&S.phase!=='clear')return;
+ var d={v:1,shop:shopState};saveFields.forEach(function(k){d[k]=S[k];});store(RUN_KEY,JSON.stringify(d));
+}
+function getSave(){try{
+ var d=JSON.parse(store(RUN_KEY)||'null');
+ if(!d||d.v!==1||!['novice','sword','mage'].includes(d.job)||!Array.isArray(d.wheel)||d.wheel.length<8||d.wheel.length>MAX_SLOTS||!d.wheel.every(function(k){return Object.hasOwn(CHIP_DEFS,k);}))return null;
+ if(!['round','gold','hp','maxHp','spins','maxSpins','expands','spinBuys'].every(function(k){return Number.isSafeInteger(d[k])&&d[k]>=0;})||d.round<1||d.hp<1||d.hp>d.maxHp||!Array.isArray(d.relics)||d.relics.some(function(k){return !RELIC_DEFS.some(function(r){return r.id===k;});}))return null;
+ if(d.shop&&(!Array.isArray(d.shop.chips)||!d.shop.chips.every(function(k){return Object.hasOwn(CHIP_DEFS,k);})||!Array.isArray(d.shop.relics)||!d.shop.relics.every(function(k){return RELIC_DEFS.some(function(r){return r.id===k;});})||!['expandPrice','spinPrice','rerollCost'].every(function(k){return Number.isSafeInteger(d.shop[k])&&d.shop[k]>0;})))return null;
+ return d;
+ }catch(e){return null;}}
+function recordLabel(n){return n>50?'R50+ (무한 R'+n+')':n?'R'+n:'없음';}
+function resumeRun(d){
+ resetRun();saveFields.forEach(function(k){if(d[k]!==undefined)S[k]=d[k];});
+ startRound();S.spins=d.spins;S.enemy.hp=0;shopState=d.shop;renderAll();
+ if(S.round===50&&!S.endless){showVictory();return;}openShop(S.lastBonus);
+}
 var shopState = null;
 var placement = null;
 var rot = 0;
@@ -2224,7 +2257,7 @@ var animating = false;
 function layoutWheel(){
   var zone = $('#wheelZone');
   var r = zone.getBoundingClientRect();
-  var s = Math.floor(Math.min(r.width, r.height, 470));
+  var s = Math.floor(Math.min(r.width, r.height-32, 470));
   if(!s || s < 40) s = Math.min(window.innerWidth - 40, 320);
   W = s;
   wheelBox.style.width = s + 'px';
@@ -2312,10 +2345,10 @@ function draw(){
     var mid = a0 + seg/2;
     var ex = cx + Math.cos(mid) * r * 0.715;
     var ey = cy + Math.sin(mid) * r * 0.715;
-    var tx2 = cx + Math.cos(mid) * r * 0.435;
-    var ty2 = cy + Math.sin(mid) * r * 0.435;
+    var tx2 = cx + Math.cos(mid) * r * 0.535;
+    var ty2 = cy + Math.sin(mid) * r * 0.535;
     var emojiSize = Math.max(13, Math.round(W * (n > 10 ? 0.047 : 0.057)));
-    var tagSize = Math.max(8.5, Math.round(W * (n > 10 ? 0.026 : 0.031)));
+    var tagSize = Math.max(10, Math.round(W * (n > 10 ? 0.033 : 0.037)));
 
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -2419,7 +2452,11 @@ function renderHud(){
   $('#goldNum').textContent = fmt(S.gold);
   spinSub.textContent = S.spins + '회';
   spinBtn.disabled = !(S.phase === 'idle' && S.spins > 0);
-  $('#lvNum').textContent = 'Lv.' + (44 + Math.min(S.round, 20));
+  $('#lvNum').textContent = 'R' + S.round;
+ var lock=$('#guardLock'); lock.disabled=S.phase!=='idle'||!S.guardFree;
+ lock.setAttribute('aria-pressed',String(!!S.guardArmed));
+ lock.textContent=S.guardFree?(S.guardArmed?'🛡️ 방패 예약됨':'🛡️ 방패 고정'):(S.phase==='start'?'🛡️ 방패 고정':'🛡️ 사용함');
+ $('#spinHistory').replaceChildren(...(S.history||[]).map(function(v){var el=document.createElement('span');el.textContent=v;return el;}));
 }
 
 function renderEnemy(){
@@ -2450,7 +2487,7 @@ function renderEnemy(){
 
 function renderPlayer(){
   var av=$('#avatarImg'), icon=ASSET_SRC[heroAssetKey(S.job)];
-  if(av.getAttribute('src')!==icon){av.src=icon;}
+  if(av.dataset.requested!==icon){av.dataset.requested=icon;delete av.dataset.fallback;av.src=icon;}
   av.alt = S.job==='mage'?'주닝기사 마법사':S.job==='sword'?'주닝기사 검사':'주닝기사';
   STG.setHero(S.hp, S.maxHp);
   var pct = clamp(S.hp / S.maxHp, 0, 1);
@@ -2502,6 +2539,8 @@ function renderSideInfo(){
   if(!el) return;
   el.textContent = S.enemy ? S.enemy.name + ' (HP ' + fmt(S.enemy.hp) + ')' : '-';
   document.getElementById('siAtk').textContent = S.enemy ? '-' + S.enemy.atk : '-';
+ var p=S.enemy&&S.enemy.hp>0&&S.phase!=='start'?responsePlan((S.bossTurns||0)+1):null;
+ $('#intent').textContent=p?'다음: '+p.name+' · 피해 '+fmt(p.dmg)+(p.tip?' · '+p.tip:''):'전투 대기 중';
   var nb = bossFor(S.round + 1);
   document.getElementById('siNext').textContent = nb.name;
   document.getElementById('siWheel').textContent = S.wheel.length + ' / ' + S.relics.length;
@@ -2674,12 +2713,12 @@ function dealDamage(base, kind, skillKey){
   S.firstDmgUsed = true;
   S.combo = Math.min(S.combo + 1, cap + 5);
 
-  if(mult > 1) SFX.mult();
+  if(mult > 1){SFX.mult();if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches)shake(false);}
   renderStats();
   return STG.attack(kind || 'slash').then(function(){
     var art=visualSkill(skillKey);
     var hold = hitEnemy(total, mult > 1 ? '#ffd24a' : art ? art[0] : kind === 'fire' ? '#ffae65' : '#ff6b9d',
-      bits.join(' '), total >= 100, kind === 'bomb' ? 'blast' : (kind || 'slash'),skillKey);
+      bits.join(' '), mult > 1 || total >= 100, kind === 'bomb' ? 'blast' : (kind || 'slash'),skillKey);
     return hold ? new Promise(function(resolve){setTimeout(function(){resolve(total);}, hold);}) : total;
   });
 }
@@ -2738,6 +2777,7 @@ function resolveEffect(idx, depth){
   if(d.type === 'mult'){
     var v = d.mult + (S.relics.indexOf('multup') >= 0 ? 1 : 0);
     S.mult *= v;
+    [wheelBox,$('#multStat')].forEach(function(el){el.classList.remove('burst');void el.offsetWidth;el.classList.add('burst');});
     RuneFX.play('mult','hero');
     SFX.mult();
     STG.aura(d.mult >= 3 ? '#c07bff' : '#ffd24a', 900);
@@ -2871,8 +2911,8 @@ function bossFor(round){
     name:'심연의 ' + last.name,
     lv: last.lv + extra * 4,
     img:'dragon', fx:'',
-    hp: Math.round(last.hp * Math.pow(1.85, extra)),
-    atk: last.atk + 6 * extra
+    hp: Math.round(Math.min(Number.MAX_SAFE_INTEGER,last.hp * Math.pow(1.16, extra))),
+    atk: Math.round(Math.min(Number.MAX_SAFE_INTEGER,last.atk * Math.pow(1.08, extra)))
   };
 }
 
@@ -2880,6 +2920,7 @@ function startRound(){
   var b = bossFor(S.round);
   S.enemy = { name:b.name, lv:b.lv, img:b.img, fx:b.fx, hp:b.hp, maxHp:b.hp, atk:b.atk }; S.bossTurns=0;
   S.spins = S.maxSpins + (S.round <= 5 ? 2 : 0);
+  S.guardFree=true;S.guardArmed=false;S.history=[];
   S.mult = 1;
   S.combo = 0;
   S.poison = 0;
@@ -2905,16 +2946,25 @@ function doSpin(){
   renderHud();
   SFX.spinStart();
 
+  var locked=!!S.guardArmed,temporary=false;
+  if(locked){S.guardFree=false;S.guardArmed=false;renderHud();}
   var targetIdx = (window.__rk && window.__rk._forceIdx !== null) ? window.__rk._forceIdx : Math.floor(Math.random() * S.wheel.length);
   if(window.__rk) window.__rk._forceIdx = null;
   targetIdx = Math.max(0, Math.min(S.wheel.length - 1, targetIdx | 0));
 
-  return animateTo(targetIdx).then(function(){
+ if(locked){
+  var opts=S.wheel.map(function(k,i){return CHIP_DEFS[k].type==='shield'?i:-1;}).filter(function(i){return i>=0;});
+  if(opts.length)targetIdx=opts[Math.floor(Math.random()*opts.length)];else {temporary=true;popup('🛡️ 임시 방패','#8fc9ff','이번 스핀은 방어로 전환',{el:wheelBox});}
+ }
+ return animateTo(targetIdx).then(function(){
     S.phase = 'resolving';
     return sleep(120);
   }).then(tickStatuses).then(function(){
-    if(S.enemy.hp <= 0) return;
-    return resolveSlot(targetIdx, 0);
+    if(S.enemy.hp<=0)return;
+    var chip=CHIP_DEFS[S.wheel[targetIdx]];
+    (S.history=S.history.slice(-4)).push(temporary?'🛡️ 임시 +12':chip.emoji+' '+chip.tag);renderHud();
+    if(temporary){S.shield+=12;STG.barrierFx();SFX.shield();popup('+12','#8fc9ff','임시 보호막',{px:.30,py:.54});log('🛡️ 임시 보호막 +12');renderEnemy();renderStats();return sleep(260);}
+    return resolveSlot(targetIdx,0);
   }).then(function(){
     if(S.enemy.hp <= 0) return roundWin();
     return counterAttack();
@@ -2927,19 +2977,21 @@ function doSpin(){
   });
 }
 
+var BOSS_MOVES=['점액 폭발','석갑 강타','용암 브레스','빙결 파동','맹독 안개','태엽 과부하','별빛 심판','공허 흡수','악몽 파동','운명의 심판'];
+function responsePlan(turn){
+ var zone=Math.floor((S.round-1)/5)%10,special=turn%3===0;
+ return {zone:zone,special:special,name:special?BOSS_MOVES[zone]:'기본 반격',dmg:special?Math.ceil(S.enemy.atk*(zone===0?1.15:1.45)):S.enemy.atk,
+ tip:special?({3:'스핀 감소 가능',4:'보스 회복',5:'보호막 감소',7:'보스 회복',9:'보호막 감소'}[zone]||''):''};
+}
 function counterAttack(){
-  var e = S.enemy;
-  var dmg = e.atk;
-  S.bossTurns=(S.bossTurns||0)+1;
-  var zone=Math.floor((S.round-1)/5)%10, special=S.bossTurns%3===0;
-  if(special){
-    var moves=['점액 폭발','석갑 강타','용암 브레스','빙결 파동','맹독 안개','태엽 과부하','별빛 심판','공허 흡수','악몽 파동','운명의 심판'];
-    dmg=Math.ceil(dmg*(zone===0?1.15:1.45));
+ var e=S.enemy;S.bossTurns=(S.bossTurns||0)+1;
+ var p=responsePlan(S.bossTurns),zone=p.zone,dmg=p.dmg;
+ if(p.special){
     if(zone===4||zone===7){var heal=Math.min(e.maxHp-e.hp,Math.ceil(e.maxHp*.025));e.hp+=heal;renderEnemy();}
     if(zone===3&&S.round>5&&S.spins>1)S.spins--;
     if(zone===5||zone===9)S.shield=Math.floor(S.shield*.7);
-    popup(moves[zone], '#ffcf79','보스 고유 스킬',{px:.65,py:.25,big:true});
-    log('⚠️ '+moves[zone],'big');
+    popup(p.name, '#ffcf79','보스 고유 스킬',{px:.65,py:.25,big:true});
+    log('⚠️ '+p.name,'big');
   }
   var absorbed = 0;
   if(S.shield > 0){
@@ -2994,6 +3046,7 @@ function roundWin(){
 
     if(S.round > S.best){ S.best = S.round; store('rk_best', S.best); }
 
+    S.lastBonus=bonus;saveRun();
     return sleep(780).then(function(){
       if(S.round === 50 && !S.clearedOnce){
         S.clearedOnce = true;
@@ -3060,7 +3113,33 @@ function closeShop(){
   placement = null;
 }
 
+function boardStat(key){
+ var defs=S.wheel.map(function(k){return CHIP_DEFS[k];});
+ var matched=defs.filter(function(d){return key==='fire'?d.burn>0:key==='dmg'?d.type==='dmg':d.type===key;});
+ var attr={fire:'dmg',dmg:'dmg',poison:'poison',shield:'shield',mult:'mult',coin:'gold',respin:'spins'}[key];
+ return {n:matched.length, total:attr?matched.reduce(function(a,d){return a+d[attr];},0):0};
+}
+function relicPreview(id){
+ var keys={multup:'mult',toxin:'poison',shieldbash:'shield',coingain:'coin',respin_gold:'respin',firstspin:'dmg'};
+ var k=keys[id],b=k?boardStat(k):null;
+ if(!b)return id==='spinspin'?'매 라운드 스핀 '+S.maxSpins+' → '+(S.maxSpins+1):id==='comboplus'?'콤보 상한 10 → 15':'현재 유물 '+S.relics.length+'/5';
+ var names={mult:'배수',poison:'독',shield:'방패',coin:'코인',respin:'재회전',dmg:'공격'};
+ if(!b.n)return '현재 '+names[k]+' 칸 없음';
+ if(id==='toxin')return '내 독 칸: '+b.total+' → '+(b.total*2);
+ if(id==='multup')return '배수 '+b.n+'칸 · 발동 배수 각각 +1';
+ if(id==='coingain')return '코인 '+b.n+'칸 · 합계 '+b.total+' → '+(b.total+2*b.n)+'G';
+ if(id==='shieldbash')return '방패 '+b.n+'칸 · 발동 시 방패량만큼 공격';
+ if(id==='respin_gold')return '재회전 '+b.n+'칸 · 발동마다 +3G';
+ return '공격 '+b.n+'칸 · 첫 타격 2배';
+}
+function chipPreview(d){
+ var k=d.burn?'fire':d.type,b=boardStat(k);
+ var names={fire:'화염',dmg:'공격',poison:'독',shield:'방패',mult:'배수',coin:'코인',respin:'재회전',jackpot:'잭팟',bomb:'폭탄',goldpower:'황금'};
+ var stat=d.type==='poison'&&S.relics.includes('toxin')?' · 실제 '+(2*d.poison)+' 피해':d.type==='mult'&&S.relics.includes('multup')?' · 실제 ×'+(d.mult+1):'';
+ return '내 '+(names[k]||d.name)+' 칸 '+b.n+'개'+stat;
+}
 function renderShop(bonus){
+  saveRun();
   var st = shopState;
   var html = '';
 
@@ -3083,7 +3162,7 @@ function renderShop(bonus){
       '<div class="emoji">' + d.emoji + '</div>' +
       '<div class="nm">' + d.name + '</div>' +
       '<div class="ds">' + chipDesc(d) + '</div>' +
-      '<div class="pr">' + d.price + 'G</div></button>';
+      '<div class="pr">' + d.price + 'G</div><span class="synergy">'+chipPreview(d)+'</span></button>';
   });
   html += '</div>';
 
@@ -3097,7 +3176,7 @@ function renderShop(bonus){
         '<div class="emoji">' + r.emoji + '</div>' +
         '<div class="nm">' + r.name + '</div>' +
         '<div class="ds">' + r.desc + '</div>' +
-        '<div class="pr">' + r.price + 'G</div></button>';
+        '<div class="pr">' + r.price + 'G</div><span class="synergy">'+relicPreview(r.id)+'</span></button>';
     });
     html += '</div>';
   }
@@ -3259,9 +3338,10 @@ function beginPlacement(i){
   var bar = $('#placeBar');
   bar.classList.remove('hidden');
   bar.innerHTML = '<div class="ptxt">' + d.emoji + ' <b>' + d.name + '</b> ' + d.price + 'G' +
-    '<small>룰렛에서 바꿀 칸을 탭하세요</small></div>' +
+    '<small>아래에서 교체할 칸을 고르세요</small><div class="pickslots">'+S.wheel.map(function(k,j){var old=CHIP_DEFS[k];return '<button type="button" data-pick="'+j+'" title="'+old.name+'">'+old.emoji+' '+old.tag+'</button>';}).join('')+'</div></div>' +
     '<button id="cancelPlace">취소</button>';
   document.getElementById('cancelPlace').addEventListener('click', cancelPlacement);
+  bar.querySelectorAll('[data-pick]').forEach(function(btn){btn.onclick=function(){commitPlacement(Number(btn.dataset.pick));};});
   draw();
 }
 
@@ -3332,6 +3412,7 @@ function hideOverlay(){
 
 function showStart(){
   S.phase = 'start';
+  var saved=getSave();renderHud();renderSideInfo();
   showOverlay(
     '<div class="ov-kicker">KNIGHT ROULETTE</div>' +
     '<img class="ov-hero" src="' + ASSET_SRC.hero + '" alt="주닝기사">' +
@@ -3344,11 +3425,13 @@ function showStart(){
       '<p>🛡️ 보스는 매 스핀 반격한다. 방패로 막아라.</p>' +
       '<p>🐉 5라운드 클리어 후 검사 또는 마법사로 전직한다. 최종 목표는 50라운드!</p>' +
     '</div>' +
-    '<div class="ov-best">최고 기록 · ROUND <b>' + (S.best || '-') + '</b></div>' +
-    '<div class="ov-actions"><button class="big-btn" id="startBtn">▶ 시작하기</button></div>'
+    '<div class="ov-best">최고 기록 · <b>' + recordLabel(S.best) + '</b></div>' +
+    '<div class="ov-actions">'+(saved?'<button class="big-btn" id="resumeBtn">▶ 이어하기 (R'+saved.round+')</button>':'')+'<button class="'+(saved?'ghost-btn':'big-btn')+'" id="startBtn">'+(saved?'🔄 새로 시작':'▶ 시작하기')+'</button></div>'
   );
+  if(saved)$('#resumeBtn').onclick=function(){SFX.unlock();hideOverlay();resumeRun(saved);};
   document.getElementById('startBtn').addEventListener('click', function(){
-    SFX.unlock();
+    if(saved&&!window.confirm('저장한 진행을 지우고 새로 시작할까요?'))return;
+    clearSave();SFX.unlock();
     hideOverlay();
     resetRun();
     startRound();
@@ -3360,7 +3443,7 @@ function resetRun(){
   S.maxSpins = 7; S.spins = 7; S.job = 'novice'; S.ult=0;
   S.wheel = START_WHEEL.slice();
   S.relics = []; S.dealt = 0; S.expands = 0; S.spinBuys = 0;
-  S.clearedOnce = false;
+  S.clearedOnce = false; S.endless=false; S.history=[]; S.guardFree=false; S.guardArmed=false;
   S.lastBonus = 0;
   S.mult = 1; S.combo = 0; S.poison = 0; S.burn = 0; S.shield = 0;
   shopState = null;
@@ -3392,6 +3475,7 @@ function showHelp(){
 
 function showVictory(){
   S.phase = 'victory';
+  clearSave();
   if(S.round > S.best){ S.best = S.round; store('rk_best', S.best); }
   SFX.win();
   showOverlay(
@@ -3401,20 +3485,20 @@ function showVictory(){
     '<div class="ov-sub">총 피해 ' + fmt(S.dealt) + ' · 열 개의 룬을 되찾고 왕국을 해방했다</div>' +
     '<div class="ov-stats"><span>보유 골드 <b>' + fmt(S.gold) + 'G</b></span><span>유물 <b>' + S.relics.length + '</b></span></div>' +
     '<div class="ov-actions">' +
-      '<button class="big-btn" id="endlessBtn">♾️ 무한 모드 도전</button>' +
+      '<button class="big-btn" id="endlessBtn">🔥 무한 모드 계속하기</button>' +
       '<button class="ghost-btn" id="stopBtn">여기서 끝내기</button>' +
     '</div>'
   );
   document.getElementById('endlessBtn').addEventListener('click', function(){
-    hideOverlay();
-    openShop(0);
+    S.endless=true;hideOverlay();
+    openShop(S.lastBonus);
   });
   document.getElementById('stopBtn').addEventListener('click', function(){
     hideOverlay();
     showOverlay(
       '<div class="ov-kicker">PERFECT</div>' +
       '<div class="ov-title">완벽한 룰렛</div>' +
-      '<div class="ov-sub">최고 기록 ROUND ' + S.best + ' · 총 피해 ' + fmt(S.dealt) + '</div>' +
+      '<div class="ov-sub">최고 기록 ' + recordLabel(S.best) + ' · 총 피해 ' + fmt(S.dealt) + '</div>' +
       '<div class="ov-actions"><button class="big-btn" id="againBtn">🔄 다시 도전</button></div>'
     );
     document.getElementById('againBtn').addEventListener('click', function(){
@@ -3424,7 +3508,7 @@ function showVictory(){
 }
 
 function gameOver(reason){
-  S.phase = 'over';
+  S.phase = 'over';clearSave();
   if(S.round > S.best){ S.best = S.round; store('rk_best', S.best); }
   SFX.lose();
   var title = reason === 'hp' ? '체력이 0이 됐다' : '스핀이 다 떨어졌다';
@@ -3432,7 +3516,7 @@ function gameOver(reason){
     '<div class="ov-kicker">DEFEAT</div>' +
     '<div class="ov-title">ROUND ' + S.round + '에서 패배</div>' +
     '<div class="ov-sub">' + title + ' · ' + (S.enemy ? S.enemy.name + ' HP ' + fmt(S.enemy.hp) + ' 남음' : '') + '</div>' +
-    '<div class="ov-stats"><span>총 피해 <b>' + fmt(S.dealt) + '</b></span><span>최고 <b>R' + S.best + '</b></span></div>' +
+    '<div class="ov-stats"><span>총 피해 <b>' + fmt(S.dealt) + '</b></span><span>최고 <b>' + recordLabel(S.best) + '</b></span></div>' +
     '<div class="ov-actions">' +
       '<button class="big-btn pink" id="retryBtn">🔄 다시 도전</button>' +
       '<button class="ghost-btn" id="homeBtn">처음으로</button>' +
@@ -3453,6 +3537,8 @@ function gameOver(reason){
 /* =========================================================
    events
    ========================================================= */
+$('#guardLock').onclick=function(){if(S.phase==='idle'&&S.guardFree){S.guardArmed=!S.guardArmed;renderHud();}};
+$('#speedToggle').onclick=function(){if(S.phase==='spinning'||S.phase==='resolving')return;SPEED=SPEED===1?.5:1;store('kr_speed',SPEED);this.textContent=SPEED===.5?'2×':'1×';this.setAttribute('aria-pressed',String(SPEED===.5));};
 spinBtn.addEventListener('click', function(){
   SFX.unlock();
   if(S.phase === 'idle') doSpin();
@@ -3474,6 +3560,7 @@ window.addEventListener('resize', function(){
   STG.resize();
   layoutWheel();
 });
+if(window.ResizeObserver)new ResizeObserver(function(){layoutWheel();}).observe($('#wheelZone'));
 window.addEventListener('orientationchange', function(){
   setTimeout(function(){ STG.resize(); layoutWheel(); }, 250);
 });
@@ -3482,6 +3569,7 @@ window.addEventListener('orientationchange', function(){
    boot
    ========================================================= */
 (function boot(){
+  if(store('kr_speed')==='0.5'){SPEED=.5;$('#speedToggle').textContent='2×';$('#speedToggle').setAttribute('aria-pressed','true');}
   var muted = store('rk_mute') === '1';
   SFX.setMuted(muted);
   $('#muteBtn').textContent = muted ? '🔇' : '🔊';
@@ -3489,10 +3577,10 @@ window.addEventListener('orientationchange', function(){
   S.enemy = { name:BOSSES[0].name, lv:BOSSES[0].lv, img:BOSSES[0].img, hp:BOSSES[0].hp, maxHp:BOSSES[0].hp, atk:BOSSES[0].atk };
 
   var bar = $('#ldBar');
-  loadAssets(function(done, total){
+  Promise.race([loadAssets(function(done, total){
     bar.style.width = Math.round(done / total * 100) + '%';
     $('#ldSub').textContent = '일러스트 ' + done + ' / ' + total;
-  }).then(function(){
+  }), new Promise(function(ok){setTimeout(ok,1800);})]).then(function(){
     $('#loader').classList.add('hidden');
     STG.resize();
     layoutWheel();
