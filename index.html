@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0a0514">
-<meta name="description" content="주닝기사 룰렛 — 룰렛으로 칸을 돌려 콤보를 쌓고 흑염의 드래곤을 잡는 RPG 룰렛 게임">
-<title>주닝기사 룰렛 · KNIGHT ROULETTE</title>
+<meta name="description" content="룰렛나이트 — 룰렛으로 칸을 돌려 콤보를 쌓고 흑염의 드래곤을 잡는 RPG 룰렛 게임">
+<title>룰렛나이트 · ROULETTE KNIGHT</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;margin:0}
@@ -441,6 +441,7 @@ window.SpinParticleFX = (() => {
     particles=particles.filter(p=>p.life>0);rings=rings.filter(r=>r.life>0);ctx.globalAlpha=1;raf=particles.length||rings.length?requestAnimationFrame(frame):0;
   }
   function play(kind,color,big){
+    if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
     const host=document.getElementById('stage');if(!host)return;
     if(!canvas){canvas=document.createElement('canvas');canvas.setAttribute('aria-hidden','true');canvas.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:5';host.appendChild(canvas);ctx=canvas.getContext('2d');}
     if(!ctx)return;
@@ -458,33 +459,36 @@ window.SpinParticleFX = (() => {
 <link rel="preload" as="image" href="assets/hero-chibi-novice.webp">
 <link rel="preload" as="image" href="assets/boss_slime.png">
 <link rel="preload" as="image" href="assets/npc_santa.png">
+<link rel="stylesheet" href="luna.css">
+<script src="luna-stage.js"></script>
+<script src="chrono-fx.js"></script>
+<script src="duel-motion.js"></script>
+<script src="luna-wheel.js"></script>
 </head>
 <body>
 
 <div id="loader">
-  <div class="ld-title">주닝기사 룰렛</div>
+  <div class="ld-title">룰렛나이트</div>
   <div class="ld-bar"><i id="ldBar"></i></div>
   <div class="ld-sub" id="ldSub">일러스트 불러오는 중…</div>
 </div>
 
 <div id="app">
   <header id="hud">
-    <div class="avatar" id="avatarBox"><img id="avatarImg" src="assets/hero-chibi-novice.webp" alt="주닝기사"></div>
-    <div class="who">
-      <div class="top"><span class="lv" id="lvNum">R1</span><span class="nm">주닝기사</span></div>
-      <div id="heroBarWrap"><div id="heroBar"></div><b id="heroHpTxt">60 / 60</b></div>
-    </div>
-    <div class="hud-right">
-      <div class="gold">🪙 <span id="goldNum">0</span></div>
-      <div class="hud-btns">
-        <button id="helpBtn" class="icon-btn" aria-label="규칙 보기">?</button>
-        <button id="muteBtn" class="icon-btn" aria-label="소리 켜기/끄기">🔊</button>
-      </div>
-    </div>
+    <div id="trail"><span id="chapter">CH. 01</span><strong id="mapName">달빛 숲</strong></div>
+    <div class="gold"><span class="coin">G</span> <span id="goldNum">0</span></div>
+    <button id="helpBtn" class="icon-btn" aria-label="규칙 보기">?</button>
+    <button id="muteBtn" class="icon-btn" aria-label="소리 켜기/끄기">🔊</button>
   </header>
-
   <section id="stage" aria-label="전투 무대">
     <canvas id="stageCanvas"></canvas>
+    <div id="duelCue" hidden></div>
+    <div id="skillCue" hidden><b></b><span></span></div>
+    <div id="classState" hidden></div>
+    <div class="who">
+      <div class="top"><span class="nm">은빛 기사</span></div>
+      <div id="heroBarWrap"><div id="heroBar"></div><b id="heroHpTxt">60 / 60</b></div>
+    </div>
     <div id="bossPlate">
       <div class="bp-head"><span class="skull" id="bossMark" aria-hidden="true">🌱</span><span id="bossName">이끼 슬라임</span><span id="bossLv">Lv.1</span></div>
       <div class="bp-bar"><i id="bossTrail" aria-hidden="true"></i><i id="bossBar"></i><b id="bossPct">100%</b></div>
@@ -492,9 +496,9 @@ window.SpinParticleFX = (() => {
   </section>
 
   <div id="wheelHead">
-    <span class="pill"><i class="dot">◆</i> <b>룰렛</b></span>
-    <span class="pill spin">남은 스핀 <b id="spinsNum">4</b></span>
     <span class="pill gold">ROUND <b id="roundNum">1</b></span>
+    <div id="way" aria-hidden="true"></div>
+    <span class="pill spin">남은 스핀 <b id="spinsNum">4</b></span>
   </div>
 
   <div id="wheelZone">
@@ -685,6 +689,32 @@ var SFX = (function(){
         noise(.095,.17,2700); tone(171,.115,'triangle',.18,68);
       }
     },
+    approach:function(side,special){
+      if(side==='boss'){
+        tone(special?96:133,.20,'triangle',.16,53);
+        noise(.125,.085,special?2400:1300);
+      }else{
+        tone(178,.105,'triangle',.105,103);noise(.09,.06,2100);
+      }
+    },
+    release:function(key){
+      if(!ChronoFX.skills[key])return;
+      var s=['mooncut','crossblade','swordstorm','swordUltimate'].includes(key);
+      if(s){noise(.12,.088,5900);tone(280,.14,'triangle',.13,760);if(key==='swordUltimate')tone(94,.26,'sine',.17,61);}
+      else{tone(420,.24,'triangle',.11,770);tone(660,.21,'sine',.09,920,.058);if(key==='thunder')noise(.13,.10,2800);}
+    },
+    artHit:function(key,fin){
+      var art=ChronoFX.skills[key], strong=fin || /Ultimate$/.test(key);
+      if(!art)return;
+      if(['sword','cross','storm','gate'].includes(art.type)){
+        noise(strong?.21:.14,.125,strong?2650:4700);
+        tone(strong?88:135,.18,'sine',.22,39);
+        tone(strong?1020:652,.135,'triangle',.095,332,.018);
+      }else{
+        noise(strong?.24:.18,.11,1700);tone(strong?83:120,.24,'sine',.25,41);
+        tone(812,.19,'sine',.12,531,.026);tone(1240,.15,'triangle',.073,850,.048);
+      }
+    },
     coin: function(){ tone(1180, 0.07, 'triangle', 0.13); tone(1560, 0.11, 'triangle', 0.11, null, 0.06); },
     mult: function(){ tone(520, 0.09, 'square', 0.12); tone(700, 0.09, 'square', 0.12, null, 0.07); tone(980, 0.13, 'square', 0.11, null, 0.14); },
     zap: function(){ tone(1300, 0.1, 'sawtooth', 0.1, 240); noise(0.12, 0.08, 2600); },
@@ -725,7 +755,7 @@ var CHIP_DEFS = {
   shield22:  { emoji:'🏰', name:'수호 방패',   type:'shield',  shield:22, price:5, color:'#23407f', tag:'+22' }
 };
 
-Object.assign(CHIP_DEFS, {"mooncut":{"emoji":"🌙","name":"월광 베기","type":"dmg","dmg":42,"price":4,"color":"#375fa4","tag":"42","kind":"slash"},"crossblade":{"emoji":"⚔️","name":"십자 검기","type":"dmg","dmg":68,"price":6,"color":"#416cb7","tag":"68","kind":"heavy"},"swordstorm":{"emoji":"🌀","name":"폭풍 연참","type":"dmg","dmg":92,"price":8,"color":"#37548a","tag":"92","kind":"heavy"},"arcane":{"emoji":"🔮","name":"비전 탄환","type":"dmg","dmg":42,"price":4,"color":"#6746aa","tag":"42","kind":"fire"},"meteor":{"emoji":"☄️","name":"메테오","type":"dmg","dmg":75,"burn":10,"price":7,"color":"#a64b38","tag":"75","kind":"bomb"},"thunder":{"emoji":"⚡","name":"천둥 심판","type":"dmg","dmg":90,"price":8,"color":"#7554bb","tag":"90","kind":"bomb"}});
+Object.assign(CHIP_DEFS, {"mooncut":{"emoji":"🌙","name":"월광 베기","type":"dmg","dmg":46,"price":4,"color":"#375fa4","tag":"46","kind":"slash","detail":"빠른 돌진 베기"},"crossblade":{"emoji":"⚔️","name":"십자 검기","type":"dmg","dmg":72,"price":6,"color":"#416cb7","tag":"72","kind":"heavy","detail":"균열: 다음 검술 피해 +15%"},"swordstorm":{"emoji":"🌀","name":"폭풍 연참","type":"dmg","dmg":98,"price":8,"color":"#37548a","tag":"98","kind":"heavy","detail":"두 차례 연속 타격"},"arcane":{"emoji":"🔮","name":"비전 탄환","type":"dmg","dmg":46,"price":4,"color":"#6746aa","tag":"46","kind":"fire","detail":"유도 룬탄, 2연타"},"meteor":{"emoji":"☄️","name":"메테오","type":"dmg","dmg":80,"burn":10,"price":7,"color":"#a64b38","tag":"80","kind":"bomb","detail":"낙하 충격 후 화상"},"thunder":{"emoji":"⚡","name":"천둥 심판","type":"dmg","dmg":96,"price":8,"color":"#7554bb","tag":"96","kind":"bomb","detail":"위에서 번개를 내려칩니다"}});
 var JOB_SKILLS={sword:['mooncut','crossblade','swordstorm'],mage:['arcane','meteor','thunder']};
 var CHIP_POOL = ['heavy35','fire25','firestorm','boom55','coin4','coin7','respin','chain','mult2','mult3','bomb','poison18','poison10','goldpower','jackpot','shield12','shield22','basic20'];
 
@@ -1253,8 +1283,8 @@ var MAX_SLOTS = 12;
 var ASSET_SRC = {
   bg:     'assets/bg_arena.png',
   hero:   'assets/hero-chibi-novice.webp',
-  sword:  'assets/hero-chibi-sword.webp',
-  mage:   'assets/hero-chibi-mage.webp',
+  sword:  'assets/hero-sd-bronze-v7.webp',
+  mage:   'assets/hero-sd-witch-v7.webp',
   slime:  'assets/boss_slime.png',
   gargoyle:'assets/boss_gargoyle.png',
   dragon: 'assets/boss_dragon.png',
@@ -1361,7 +1391,7 @@ var STG = (function(){
     boss:{ dx:0, dy:0, flash:0, lunge:null, alpha:1 },
     swing:null, aura:null, barrier:null, slash:null, ring:null,
     proj:[], parts:[], coins:[], burn:0, poison:0,
-    impact:null, flinch:null, guard:null
+    impact:null, flinch:null, guard:null, duel:null, clash:null
   };
 
   var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -1372,14 +1402,51 @@ var STG = (function(){
   function easeOut(p){ return 1 - Math.pow(1 - p, 3); }
   function easeIn(p){ return p * p; }
 
-  function gy(){ return H * 0.845; }
+  function gy(){ return H * .85; }
   function heroX(){ return W * 0.255; }
   function bossX(){ return W * (V.imgKey === 'dragon' ? 0.735 : 0.745); }
-  function heroH(){ return H * 0.455; }
+  function heroH(){ return Math.min(H * .555,W*.432); }
   function bossH(){
-    if(V.imgKey === 'slime') return H * 0.40;
-    if(V.imgKey === 'dragon') return H * 0.60;
-    return H * 0.58;
+    if(V.imgKey === 'slime') return Math.min(H * .46,W*.402);
+    if(V.imgKey === 'dragon') return Math.min(H * .634,W*.476);
+    return Math.min(H * .617,W*.47);
+  }
+
+  function formation(){
+    return DuelMotion.sample(V.duel,now(),{h1:heroX(),h2:bossX(),y:gy(),hh:heroH(),bh:bossH(),w:W,h:H},reducedMotion.matches);
+  }
+  function waitTrack(a,n){
+    return new Promise(function(resolve){setTimeout(resolve,Math.max(1,n*a.scale));});
+  }
+  function duelCue(text,c){
+    var cue=document.getElementById('duelCue');
+    cue.textContent=text||'';cue.hidden=!text;
+    if(c)cue.dataset.move=c;
+  }
+  function prepare(side,kind,details){
+    var a=DuelMotion.begin(side,kind,now(),SPEED,reducedMotion.matches,details);
+    a.job=side==='hero'&&typeof S!=='undefined'?S.job:'';
+    V.duel=a;V.clash=null;
+    if(side==='boss')duelCue(kind==='special'?'특수 반격 준비':'보스 돌진','boss');
+    return a;
+  }
+  function timeContact(side,special,guard,tint,hold=true){
+    var d=V.duel;
+    if(hold&&d&&d.side===side&&d.contact===null)d.contact=now();
+    if(reducedMotion.matches)return;
+    var f=formation(),target=side==='boss'?f.hero:f.boss;
+    var foot=target.y,h=side==='boss'?heroH():bossH();
+    V.clash={x:(target.x+(side==='boss'?1:-1)*h*.145)/W,y:(foot-h*.505)/H,
+      t:now(),duration:ms(special?370:295),side:side,guard:guard,tint:tint,special:special};
+  }
+  async function returnHome(side){
+    var a=V.duel;
+    if(!a||a.side!==side)return;
+    if(a.back!==null)return a.returning;
+    a.back=now();
+    if(side==='boss')duelCue(null);
+    a.returning=waitTrack(a,a.retreat).then(function(){if(V.duel===a)V.duel=null;});
+    await a.returning;
   }
 
   function resize(){
@@ -1403,21 +1470,21 @@ var STG = (function(){
     b.setTransform(dpr, 0, 0, dpr, 0, 0);
     // darken top + bottom for plates
     var tg = b.createLinearGradient(0, 0, 0, H);
-    tg.addColorStop(0, 'rgba(8,3,16,.55)');
+    tg.addColorStop(0, 'rgba(8,3,16,.40)');
     tg.addColorStop(.34, 'rgba(8,3,16,.06)');
     tg.addColorStop(.70, 'rgba(10,4,20,.10)');
     tg.addColorStop(1, 'rgba(6,2,12,.72)');
     b.fillStyle = tg; b.fillRect(0, 0, W, H);
     // warm gold pool on the floor
     var fg = b.createRadialGradient(W * .5, H * .88, 4, W * .5, H * .88, W * .52);
-    fg.addColorStop(0, 'rgba(255,170,80,.20)');
-    fg.addColorStop(.55, 'rgba(255,120,60,.06)');
+    fg.addColorStop(0, 'rgba(190,202,255,.08)');
+    fg.addColorStop(.55, 'rgba(255,120,60,.02)');
     fg.addColorStop(1, 'rgba(255,120,60,0)');
     b.fillStyle = fg; b.fillRect(0, H * .55, W, H * .45);
     // vignette
     var vg = b.createRadialGradient(W/2, H*.5, Math.min(W,H)*.26, W/2, H*.5, Math.max(W,H)*.72);
     vg.addColorStop(0, 'rgba(0,0,0,0)');
-    vg.addColorStop(1, 'rgba(0,0,0,.62)');
+    vg.addColorStop(1, 'rgba(0,0,0,.45)');
     b.fillStyle = vg; b.fillRect(0, 0, W, H);
   }
 
@@ -1543,7 +1610,7 @@ var STG = (function(){
   function bossImg(){ var round=parseInt(String(V.tag).slice(1),10); return getBossPortrait(round) || campaignArt(round) || IMG[V.imgKey]; }
 
   /* ---------------- character render ---------------- */
-  function drawBoss(t, incA, deadP, bx, by){
+  function drawBoss(t, incA, deadP, bx, by, pose){
     var img = bossImg();
     if(!img) return;
     var h = bossH();
@@ -1568,7 +1635,7 @@ var STG = (function(){
 
     var f = V.flinch;
     var recoil = f && !reducedMotion.matches ? Math.pow(1 - pp(f), 2) * f.force : 0;
-    var sx = 1 - breathe * .6 + recoil * .24, sy = 1 + breathe - recoil * .24, rot = recoil * .14;
+    var sx=(1-breathe*.6+recoil*.24)*pose.wide, sy=(1+breathe-recoil*.24)*pose.tall,rot=recoil*.14+pose.lean;
     drawSprite(img, bx, by, h, { sx:sx, sy:sy, rot:rot, filter:'none' });
     if(V.boss.flash > 0.02){
       var sil = silhouette(img, '#ffffff', V.tag + (img.campaignId?'new':'fallback'));
@@ -1613,12 +1680,14 @@ var STG = (function(){
     }
     jobArt[job]=c;return c;
   }
-  function drawHeroSprite(t, dash, sw){
-    var img = jobSprite(typeof S!=='undefined'&&S?S.job:null);
+  function drawHeroSprite(t, pose, strike){
+    var job=typeof S!=='undefined'&&S?S.job:null;
+    var img=jobSprite(job);
     var h = heroH();
     var breathe = Math.sin(t * 2.3) * 0.016;
-    var hx = heroX() + V.hero.dx + dash * W * 0.20;
-    var hy = gy();
+    var recoil=!reducedMotion.matches?V.hero.hurt:0;
+    var hx = pose.x - recoil*recoil*Math.min(W*.035,H*.046);
+    var hy = pose.y-recoil*.024*H;
     g.save();
     if(V.hero.hurt > 0 && !reducedMotion.matches) g.translate(Math.sin(now() / 24) * 3.2 * V.hero.hurt, 0);
     // hero glow
@@ -1628,13 +1697,18 @@ var STG = (function(){
     g.fillStyle = rg;
     g.beginPath(); g.arc(hx, hy - h * 0.48, h * 0.46, 0, TAU); g.fill();
 
-    var lean = sw > 0 ? Math.sin(Math.PI * sw) * 0.06 : 0;
-    drawSprite(img, hx, hy, h, { rot: lean, sx: 1 - breathe*0.5, sy: 1 + breathe });
+    var lean = pose.lean - recoil*.11;
+    var charging=strike.a?.side==='hero' && (strike.phase==='windup'||strike.phase==='cast');
+    // Both new SD sprites place the boot center on the same ground anchor as the adventurer.
+    var anchor=hx;
+    // Their silhouettes are new; the rune book is its own prop, not a colorized effect.
+    drawSprite(img,anchor,hy,h,{rot:lean,sx:(1-breathe*.5)*pose.wide,sy:(1+breathe)*pose.tall});
+    if(job==='mage')CareerKit.grimoire(g,hx,hy,h,charging,reducedMotion.matches?0:t);
     if(V.hero.hurt > 0.02 && img){
       var sil = silhouette(img, '#ff3b52', 'hero-'+S.job);
       if(sil){
         g.globalAlpha = Math.min(0.9, V.hero.hurt) * 0.9;
-        drawSprite(sil, hx, hy, h, { rot: lean });
+        drawSprite(sil,anchor,hy,h,{rot:lean,sx:(1-breathe*.5)*pose.wide,sy:(1+breathe)*pose.tall});
         g.globalAlpha = 1;
       }
     }
@@ -1673,7 +1747,7 @@ var STG = (function(){
 
   function projPos(pr, q){
     var e = q < 0.5 ? 2*q*q : 1 - Math.pow(-2*q + 2, 2) / 2;
-    return { x: pr.x0 + (pr.x1 - pr.x0) * e, y: pr.y0 + (pr.y1 - pr.y0) * e - Math.sin(Math.PI * e) * 14 };
+    return {x:W*(pr.x0+(pr.x1-pr.x0)*e),y:H*(pr.y0+(pr.y1-pr.y0)*e)-Math.sin(Math.PI*e)*H*.054};
   }
 
   function drawProj(pr){
@@ -1769,7 +1843,8 @@ var STG = (function(){
     g.clearRect(0, 0, W, H);
 
     // background photo, cover-fit
-    if(IMG.bg){
+    var level=parseInt(String(V.tag).slice(1),10)||1;
+    if(LunaStage.field(g,W,H,V.t,level,reducedMotion.matches)){} else if(IMG.bg){
       var iw = IMG.bg.naturalWidth, ih = IMG.bg.naturalHeight;
       var s = Math.max(W / iw, H / ih);
       var dw = iw * s, dh = ih * s;
@@ -1785,31 +1860,12 @@ var STG = (function(){
     var k = H / 210;
     var baseY = gy();
 
-    // ambient motes
-    for(var di = 0; di < 12; di++){
-      var dx0 = ((di * 137.5 + t * (7 + di * 1.7)) % (W + 40)) - 20;
-      var dy0 = H * 0.22 + ((di * 61 + t * (10 + di * 2)) % (H * 0.66));
-      g.globalAlpha = 0.14 + 0.14 * Math.sin(t * 1.6 + di);
-      g.fillStyle = di % 3 ? '#c8a8ff' : '#ffd98a';
-      g.beginPath(); g.arc(dx0, dy0, 0.9 + (di % 3) * 0.6, 0, TAU); g.fill();
-    }
-    g.globalAlpha = 1;
-
-    // motion state
-    var sw = V.swing ? pp(V.swing) : 0;
-    if(V.swing && V.swing.holdMs){
-      sw = clamp((now() - V.swing.t0 - Math.min(V.swing.holdMs, Math.max(0, now() - V.swing.holdAt))) / V.swing.dur, 0, 1);
-    }
-    var dash = 0;
-    if(V.swing){ dash = sw < 0.42 ? easeOut(sw / 0.42) : 1 - easeOut(Math.min(1, (sw - 0.42) / 0.58)); }
-    var lungeP = V.boss.lunge ? praw(V.boss.lunge) : -1;
-    var lunge = 0;
-    if(lungeP >= 0 && lungeP <= 1) lunge = Math.sin(Math.PI * lungeP) * W * 0.10;
-
-    var fp = V.flinch ? pp(V.flinch) : 1;
-    var kick = V.flinch && !reducedMotion.matches ? Math.pow(1 - fp, 2) * V.flinch.force : 0;
-    var bx = bossX() - V.boss.dx - lunge + kick * 21 * k;
-    var by = baseY + V.boss.dy - kick * 4 * k + Math.sin(fp * Math.PI) * kick * 10 * k;
+    // Contact, feet, and both sprites use the same sampled formation.
+    var f=formation(),hx=f.hero.x;
+    var fp=V.flinch?pp(V.flinch):1;
+    var kick=V.flinch&&!reducedMotion.matches?Math.pow(1-fp,2)*V.flinch.force:0;
+    var bx=f.boss.x-V.boss.dx+kick*Math.min(W*.062,H*.085);
+    var by=f.boss.y+V.boss.dy-kick*4*k;
     g.save();
     if(V.impact && V.impact.shake && !reducedMotion.matches){
       var q = pp(V.impact), amp = V.impact.shake * Math.pow(1 - q, 3) * k;
@@ -1825,15 +1881,21 @@ var STG = (function(){
     var deadP = V.dead ? pp(V.dead) : 0;
     if(V.dead && deadP >= 1){ V.dead = null; V.gone = true; }
 
+    var fxAnchor={hx:hx,hy:f.hero.y-heroH()*.52,bx:bx,by:by-bh*.52,w:W,h:H,heroH:heroH()};
+    ChronoFX.back(g,fxAnchor,now(),reducedMotion.matches);
+    var pulseTime = reducedMotion.matches ? 0 : t;
+    LunaStage.under(g,W,H,pulseTime,level,heroX(),baseY,Math.min(W*.181,H*.23),true,S&&S.ult>=100,false);
+    if(!V.gone) LunaStage.under(g,W,H,pulseTime,level,bossX(),baseY,Math.min(W*.192,H*.257),false,false,S&&S.bossTurns%3===2);
+    if(!reducedMotion.matches&&f.a)DuelMotion.ground(g,f,now(),W,H,f.a.side==='boss'?'#ff7c69':'#a7f5ff');
     // shadows
     g.fillStyle = 'rgba(2,0,8,.5)';
-    g.beginPath(); g.ellipse(heroX() + V.hero.dx + dash * W * 0.20, baseY + 1.5, 22 * k, 5.5 * k, 0, 0, TAU); g.fill();
+    g.beginPath(); g.ellipse(hx,baseY+1.5,22*k,5.5*k, 0, 0, TAU); g.fill();
     if(!V.gone){
       g.beginPath(); g.ellipse(bx, baseY + 1.5, Math.min(bh * 0.42, W * 0.24), 8 * k, 0, 0, TAU); g.fill();
     }
 
     // boss
-    if(!V.gone) drawBoss(t, incA, deadP, bx, by + incDy);
+    if(!V.gone) drawBoss(t,incA,deadP,bx,by+incDy,f.boss);
 
     // boss status flames / poison
     if(V.burn > 0 || V.poison > 0){
@@ -1864,7 +1926,7 @@ var STG = (function(){
     }
 
     // hero
-    var HP = drawHeroSprite(t, dash, V.swing ? sw : 0);
+    var HP=drawHeroSprite(t,f.hero,f);
 
     // aura
     if(V.aura){
@@ -1925,13 +1987,17 @@ var STG = (function(){
       } else if(rq > 1){ V.ring = null; }
     }
 
-    if(V.slash) drawSlash(V.slash, { bx: bx, by: by, w: bh * (bossImg() ? bossImg().naturalWidth / bossImg().naturalHeight : 0.9), bh: bh });
+    if(V.slash && !reducedMotion.matches) drawSlash(V.slash, { bx: bx, by: by, w: bh * (bossImg() ? bossImg().naturalWidth / bossImg().naturalHeight : 0.9), bh: bh });
 
     drawParts();
     drawCoins();
     for(var pjx = 0; pjx < V.proj.length; pjx++) drawProj(V.proj[pjx]);
+    LunaStage.air(g,W,H,t,level,reducedMotion.matches);
+    if(V.impact)LunaStage.strike(g,W,H,V.impact,pp(V.impact),reducedMotion.matches);
     drawImpact(V.impact);
     drawImpact(V.guard);
+    DuelMotion.clash(g,V.clash,now(),W,H,reducedMotion.matches);
+    ChronoFX.front(g,fxAnchor,now(),reducedMotion.matches);
     g.restore();
   }
 
@@ -1986,9 +2052,9 @@ var STG = (function(){
   /* ---------------- public api ---------------- */
   function shoot(kind, x0, y0, x1, y1, dur){
     return new Promise(function(resolve){
-      var pr = { kind: kind, x0: x0, y0: y0, x1: x1, y1: y1, t0: now(), dur: ms(dur) };
+      var pr={kind:kind,x0:x0/W,y0:y0/H,x1:x1/W,y1:y1/H,t0:now(),dur:ms(dur)};
       pr.onHit = function(){
-        var k = H / 210;
+        var x1=pr.x1*W,y1=pr.y1*H,k = H / 210;
         if(kind === 'fire'){
           burst(x1, y1, '#ffb066', '#ff5a2a', 26, 1.2);
           V.ring = { t0: now(), dur: ms(460), color: '#ffb066', r0: 6, r1: 66 * k, x: x1, y: y1 };
@@ -2005,33 +2071,39 @@ var STG = (function(){
         resolve();
       };
       V.proj.push(pr);
+      // Complete once even if requestAnimationFrame pauses in a background tab.
+      setTimeout(function(){
+        var i=V.proj.indexOf(pr);
+        if(i>=0){V.proj.splice(i,1);pr.onHit();}
+      },pr.dur);
     });
   }
 
-  function attack(kind){
-    kind = kind || 'slash';
-    var baseY = gy(), bh = bossH();
-    var mouth = { x: bossX() - bh * 0.16, y: baseY - bh * 0.55 };
-    var hx = heroX() + 8, hy = baseY - heroH() * 0.55;
-    if(kind === 'fire' || kind === 'poison' || kind === 'bomb'){
-      V.swing = { t0: now(), dur: ms(320) };
-      var pre = kind === 'bomb' ? 200 : 170;
-      return sleep(pre).then(function(){
-        return shoot(kind, hx, hy, mouth.x, mouth.y, kind === 'bomb' ? 320 : 300);
-      });
+  async function attack(kind){
+    kind=kind||'slash';
+    var mage=S.job==='mage';
+    var ranged=mage||['fire','poison','bomb'].includes(kind);
+    var a=prepare('hero',ranged?'shot':kind==='heavy'?'heavy':'novice');
+    await waitTrack(a,a.prep);SFX.approach('hero',false);
+    await waitTrack(a,a.travel);
+    if(ranged){
+      var pos=formation();
+      var shotKind=/^(fire|poison|bomb)$/.test(kind)?kind:'dark';
+      await shoot(shotKind,pos.hero.x+heroH()*(mage?.37:.24),gy()-heroH()*(mage?.77:.52),bossX()-bossH()*.16,gy()-bossH()*.55,kind==='bomb'?235:210);
+    }else{
+      V.slash={t0:now()-ms(28),dur:ms(kind==='heavy'?258:225),color:kind==='heavy'?'#ffd29c':'#e8f9ff',heavy:kind==='heavy'};
     }
-    var dur = kind === 'heavy' ? 560 : 440;
-    V.swing = { t0: now(), dur: ms(dur) };
-    V.slash = { t0: now() + ms(dur * 0.36), dur: ms(kind === 'heavy' ? 250 : 200),
-                color: kind === 'heavy' ? '#ffd24a' : '#e8f4ff', heavy: kind === 'heavy' };
-    return sleep(dur * (V.tag === 'R1' ? .44 : .62));
+    timeContact('hero',false,false,ranged?'#ffb567':'#b2edff');
   }
 
   var api = {
     el: el,
     V: V,
+    formation:formation,
+    returnHome:returnHome,
     resize: resize,
     setRound: function(round, boss){
+      ChronoFX.clear();V.duel=null;V.clash=null;duelCue(null);
       V.imgKey = boss.img || 'slime';
       V.filter = boss.fx || '';
       V.name = boss.name; V.tag = 'R' + round; V.atk = boss.atk;
@@ -2058,24 +2130,45 @@ var STG = (function(){
     setStatus: function(list){ V.statuses = list || []; V.burn = 0; V.poison = 0; },
     setDots: function(burn, poison){ V.burn = burn || 0; V.poison = poison || 0; },
     attack: attack,
+    artAttack:async function(key){
+      var art=ChronoFX.skills[key],lite=reducedMotion.matches,melee=/^(sword|cross|storm|gate)$/.test(art.type);
+      var time=art.wind+art.flight;
+      var prep=melee?Math.round(time*.35):Math.round(art.wind*.27);
+      var travel=melee?time-prep:Math.round(art.wind*.67);
+      var a=prepare('hero',melee?'heavy':'shot',{prep:prep,travel:travel});
+      ChronoFX.begin(key,SPEED,now(),lite);
+      // Spell charge and approach share a clock; the HP boundary is the release + travel.
+      var foot=melee?waitTrack(a,prep).then(function(){SFX.approach('hero',false);}):Promise.resolve();
+      await waitTrack(a,art.wind);SFX.release(key);
+      await waitTrack(a,art.flight);
+      await foot;
+      timeContact('hero',/Ultimate$/.test(key),false,art.hue);
+    },
+    sendEcho:function(key,delay){
+      if(S.job==='mage')ChronoFX.sendEcho(now(),ms(delay),ChronoFX.skills[key].hue,ChronoFX.skills[key].type);
+    },
+    artEcho: function(color){
+      if(!reducedMotion.matches)ChronoFX.extra(now(),SPEED,color);
+      timeContact('hero',false,false,color);
+    },
 
-    contact: function(kind, color, style){
+    contact: function(kind, color, style, hasArt){
       var k = H / 210, b = bossX(), by = gy(), h = bossH();
       var tiny = style === 'tick';
       var strong = style === 'heavy', huge = style === 'crit' || style === 'finish';
       var x = b - h * .16, y = by - h * .55;
       var lite = reducedMotion.matches;
-      var hold = !lite && !tiny ? ms(huge ? 94 : strong ? 72 : 43) : 0;
+      var hold = !lite && !tiny ? ms(huge ? 102 : strong ? 82 : 54) : 0;
       if(hold && (kind === 'slash' || kind === 'heavy') && V.swing){
         V.swing.holdAt = now(); V.swing.holdMs = hold;
       }
       var time = now();
       V.boss.flash = lite ? 0 : huge ? .7 : strong ? .49 : tiny ? .11 : .32;
       V.flinch = {t0:time,dur:ms(huge ? 395 : strong ? 340 : 245),force:huge ? 1.37 : strong ? 1 : tiny ? .18 : .58};
-      V.impact = {t0:time,dur:ms(huge ? 345 : 250),kind:style,color:color,x:x,y:y,
-                  shake:huge ? 9 : strong ? 4 : 0,reach:huge ? 57 : strong ? 42 : tiny ? 17 : 28};
+      V.impact = {t0:time,dur:ms(huge ? 410 : strong ? 320 : 250),kind:style,color:color,x:x,y:y,
+                  shake:huge ? 7 : strong ? 5 : tiny ? 0 : 2,reach:huge ? 57 : strong ? 42 : tiny ? 17 : 28};
       if(!lite){
-        burst(x,y,color,huge ? '#fff2c6' : '#fff',huge ? 23 : strong ? 17 : tiny ? 5 : 11,huge ? 1.55 : strong ? 1.22 : .9);
+        burst(x,y,color,huge ? '#fff2c6' : '#fff',hasArt ? (huge ? 17 : 13) : huge ? 27 : strong ? 20 : tiny ? 5 : 13,huge ? 1.55 : strong ? 1.22 : .9);
         if(!tiny) spark(x,y, color,huge ? 12 : strong ? 8 : 5);
       }
       return hold;
@@ -2145,16 +2238,17 @@ var STG = (function(){
       }
     },
 
-    bossAttack: function(mode){
-      var b = bossX(), by = gy(), bh = bossH(), k = H / 210;
-      var hx = heroX(), hh = heroH();
-      V.boss.lunge = { t0: now(), dur: ms(620) };
-      return sleep(160).then(function(){
-        return shoot('dark', b - bh * 0.20, by - bh * 0.58, hx + (mode === 'block' ? 16 : 4) * k, by - hh * 0.48, 260);
-      });
+    bossAttack:async function(mode,special){
+      var a=prepare('boss',special?'special':'boss',{guard:mode==='block'});
+      await waitTrack(a,a.prep);
+      SFX.approach('boss',special);
+      await waitTrack(a,a.travel);
+      timeContact('boss',special,mode==='block',mode==='block'?'#8bd1ff':'#ff6f65');
+      duelCue(null);
     },
 
     bossDie: function(){
+      if(reducedMotion.matches){V.gone=true;ChronoFX.clear();return sleep(75);}
       var b = bossX(), by = gy(), bh = bossH(), k = H / 210;
       var cols = V.imgKey === 'slime' ? ['#a05cff','#6a2ec0','#d9b8ff','#3a1266']
                : V.imgKey === 'dragon' ? ['#c04cff','#7a1fd0','#ffd24a','#3a0a5a']
@@ -2177,13 +2271,15 @@ var STG = (function(){
         });
       }
       V.dead = { t0: now(), dur: ms(620) };
-      V.gone = V.tag !== 'R1';
+      V.gone = false;
       V.ring = { t0: now(), dur: ms(700), color: '#ffd24a', r0: 10, r1: 130 * k, x: b, y: by - bh * 0.4 };
       V.boss.flash = 1;
       return sleep(640);
     },
 
     clearFx: function(){
+      ChronoFX.clear();
+      V.duel=null;V.clash=null;duelCue(null);
       V.proj.length = 0; V.parts.length = 0; V.coins.length = 0;
       V.slash = null; V.ring = null; V.dead = null; V.swing = null;
     }
@@ -2280,100 +2376,9 @@ function shade(hex, amt){
   return 'rgb(' + r + ',' + g + ',' + b + ')';
 }
 
+var selectedWedge=null;
 function draw(){
-  var n = S.wheel.length;
-  var seg = TAU / n;
-  var cx = W/2, cy = W/2, r = W/2 - 6;
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.clearRect(0, 0, W, W);
-
-  // outer purple neon glow
-  ctx.save();
-  ctx.beginPath(); ctx.arc(cx, cy, r - 1, 0, TAU);
-  ctx.strokeStyle = placement ? 'rgba(255,210,74,.95)' : 'rgba(178,88,255,.85)';
-  ctx.lineWidth = 6;
-  ctx.shadowColor = placement ? 'rgba(255,210,74,.95)' : 'rgba(178,88,255,.95)';
-  ctx.shadowBlur = 20;
-  ctx.stroke();
-  ctx.restore();
-
-  // gold rim
-  ctx.beginPath(); ctx.arc(cx, cy, r - 6, 0, TAU);
-  var rim = ctx.createLinearGradient(0, 0, W, W);
-  rim.addColorStop(0, '#ffe9a8'); rim.addColorStop(.35, '#d9a52a');
-  rim.addColorStop(.62, '#fff2c6'); rim.addColorStop(1, '#b47c12');
-  ctx.strokeStyle = rim; ctx.lineWidth = 3; ctx.stroke();
-
-  // dark plate under segments
-  ctx.beginPath(); ctx.arc(cx, cy, r - 9, 0, TAU);
-  ctx.fillStyle = '#140a24'; ctx.fill();
-
-  // segments
-  for(var i=0;i<n;i++){
-    var a0 = rot + i*seg, a1 = a0 + seg;
-    var key = S.wheel[i];
-    var d = CHIP_DEFS[key];
-
-    ctx.beginPath();
-    ctx.moveTo(cx, cy);
-    ctx.arc(cx, cy, r - 10, a0, a1);
-    ctx.closePath();
-    var g = ctx.createRadialGradient(cx, cy, r*0.10, cx, cy, r);
-    g.addColorStop(0, shade(d.color, 0.34));
-    g.addColorStop(.72, d.color);
-    g.addColorStop(1, shade(d.color, 0.08));
-    ctx.fillStyle = g;
-    ctx.fill();
-
-    ctx.strokeStyle = 'rgba(255,210,74,.55)';
-    ctx.lineWidth = 1.4;
-    ctx.stroke();
-
-    if(placement){
-      ctx.save();
-      ctx.beginPath();
-      ctx.moveTo(cx, cy);
-      ctx.arc(cx, cy, r - 10, a0 + 0.014, a1 - 0.014);
-      ctx.closePath();
-      ctx.strokeStyle = 'rgba(255,210,74,' + (0.34 + 0.22*Math.sin(lastDraw/220 + i*0.9)) + ')';
-      ctx.lineWidth = 2.4;
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    // labels — kept upright so they read at a glance
-    var mid = a0 + seg/2;
-    var ex = cx + Math.cos(mid) * r * 0.715;
-    var ey = cy + Math.sin(mid) * r * 0.715;
-    var tx2 = cx + Math.cos(mid) * r * 0.535;
-    var ty2 = cy + Math.sin(mid) * r * 0.535;
-    var emojiSize = Math.max(13, Math.round(W * (n > 10 ? 0.047 : 0.057)));
-    var tagSize = Math.max(10, Math.round(W * (n > 10 ? 0.033 : 0.037)));
-
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.font = emojiSize + 'px "Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji",sans-serif';
-    ctx.fillText(d.emoji, ex, ey);
-
-    ctx.font = '900 ' + tagSize + 'px Pretendard,-apple-system,"Noto Sans KR",sans-serif';
-    ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(8,3,16,.82)'; ctx.lineJoin = 'round';
-    ctx.strokeText(d.tag, tx2, ty2);
-    ctx.fillStyle = 'rgba(255,255,255,.98)';
-    ctx.fillText(d.tag, tx2, ty2);
-  }
-
-  // inner rim
-  ctx.beginPath(); ctx.arc(cx, cy, r - 10, 0, TAU);
-  ctx.strokeStyle = 'rgba(10,4,20,.55)'; ctx.lineWidth = 4; ctx.stroke();
-
-  // hub bezel under the SPIN button
-  ctx.beginPath(); ctx.arc(cx, cy, W * 0.176, 0, TAU);
-  var hb = ctx.createRadialGradient(cx, cy - W*0.05, 2, cx, cy, W * 0.176);
-  hb.addColorStop(0, '#3a1c5c'); hb.addColorStop(1, '#150a26');
-  ctx.fillStyle = hb; ctx.fill();
-  ctx.strokeStyle = '#d9a52a'; ctx.lineWidth = 2.4; ctx.stroke();
-  ctx.beginPath(); ctx.arc(cx, cy, W * 0.159, 0, TAU);
-  ctx.strokeStyle = 'rgba(255,233,168,.45)'; ctx.lineWidth = 1.2; ctx.stroke();
+  LunaWheel.paint(ctx,W,dpr,rot,S.wheel,CHIP_DEFS,placement,placement?null:selectedWedge);
 }
 
 function pointerIndex(rotation){
@@ -2383,6 +2388,7 @@ function pointerIndex(rotation){
 }
 
 function animateTo(targetIdx){
+  selectedWedge=null;
   return new Promise(function(resolve){
     var n = S.wheel.length, seg = TAU/n;
     var start = rot;
@@ -2413,7 +2419,7 @@ function animateTo(targetIdx){
       else {
         rot = ((rot % TAU) + TAU) % TAU;
         draw();
-        resolve(targetIdx);
+        selectedWedge=targetIdx;draw();resolve(targetIdx);
       }
     }
     requestAnimationFrame(frame);
@@ -2428,20 +2434,58 @@ function renderUltimate(){
   if(!b){b=document.createElement('button');b.id='jobUltimate';b.style.cssText='position:absolute;bottom:6px;left:6px;z-index:12;background:linear-gradient(135deg,#302050,#7545a8);color:white;border:1px solid #e6c87a;border-radius:8px;padding:7px;font-size:11px;font-weight:bold';document.getElementById('stage').appendChild(b);b.onclick=castUltimate;}
   b.hidden=!JOB_SKILLS[S.job];b.disabled=S.phase!=='idle'||(S.ult||0)<100;
   b.textContent=(S.job==='mage'?'☄️ 별의 종말':'⚔️ 월광천참')+' '+(S.ult||0)+'%';
-  b.style.opacity=b.disabled?'.65':'1';
+  b.title='충전이 끝나면 스핀 소모 없이 사용합니다';
+  renderClassCue();
+  b.style.opacity=b.disabled?'.92':'1';b.style.setProperty('--charge',(S.ult||0)+'%');
+}
+var cueTimer;
+function callSkill(name,line,key){
+  var e=$('#skillCue');
+  clearTimeout(cueTimer);
+  e.firstElementChild.textContent=name;
+  e.lastElementChild.textContent=line||'';
+  e.style.setProperty('--skillhue',ChronoFX.skills[key]?.hue||'#ffd292');
+  e.hidden=false;
+  cueTimer=setTimeout(function(){e.hidden=true;},Math.max(540,1420*SPEED));
+}
+function renderClassCue(){
+  var el=$('#classState');
+  el.hidden=!JOB_SKILLS[S.job]||S.phase==='start';
+  if(!el.hidden){
+    var sword=S.job==='sword';
+    el.title=sword?'십자 검기로 균열을 내면 다음 검술이 15% 강화됩니다.':'세 번째 주문에 룬 공명이 터져 20% 추가 피해를 줍니다.';
+    el.dataset.ready=(sword?!!S.fracture:S.runeCount===2)?'yes':'no';
+    el.textContent=sword?(S.fracture?'◆ 균열 +15%':'◇ 균열 · 십자 검기'):'✧ 각인 '+(S.runeCount||0)+'/3';
+  }
+}
+function skillHit(base,key,sub,options){
+  var color=ChronoFX.skills[key].hue;
+  var isSword=JOB_SKILLS.sword.includes(key)||key==='swordUltimate';
+  return hitEnemy(base,color,sub,!!options.ult,isSword?'heavy':'blast',key,options);
+}
+async function asyncImpact(wait){
+  await new Promise(function(resolve){setTimeout(resolve,Math.max(wait,Math.min(35,160*SPEED)));});
 }
 async function castUltimate(){
   if(S.phase!=='idle'||!JOB_SKILLS[S.job]||S.ult<100)return;
   S.phase='resolving';S.ult=0;S.usingUlt=true;renderHud();
-  var mage=S.job==='mage',name=mage?'별의 종말':'월광천참';
-  popup(name,'#ffe2a0','ULTIMATE',{px:.5,py:.25,big:true,crit:true});
+  var mage=S.job==='mage',name=mage?'별의 종말':'월광천참',key=mage?'mageUltimate':'swordUltimate';
+  var sequence=mage?[90,115,175]:[85,115,175];
+  callSkill(name,mage?'궁극기 · 별자리 붕괴':'궁극기 · 삼격 연참',key);
   log('✨ '+name,'big');
   try{
-    for(var i=0;i<(mage?3:5)&&S.enemy.hp>0;i++){
-      await STG.attack(mage?'bomb':'heavy');
-      var hold=hitEnemy(Math.round((mage?100:60)*(1+(S.round-1)*.055)),mage?'#bc8cff':'#9ce8ff',name,true,mage?'blast':'heavy',mage?'mageUltimate':'swordUltimate');
-      await sleep(Math.max(90,hold||0));
+    await STG.artAttack(key);
+    var total=0;
+    var cutoffs=[0,200,220];
+    for(var i=0;i<sequence.length&&S.enemy.hp>0;i++){
+      if(i){STG.sendEcho(key,cutoffs[i]);await sleep(cutoffs[i]);STG.artEcho(ChronoFX.skills[key].hue);}
+      var power=Math.round(sequence[i]*(1+(S.round-1)*.055));
+      total+=Math.min(S.enemy.hp,power);
+      var hold=skillHit(power,key,i===2?'마무리 일격':'연격 '+(i+1)+'/3',{ult:true,part:i,silent:i===1});
+      await asyncImpact(hold);
     }
+    log(name+' · '+fmt(total)+' 피해','big');
+    await STG.returnHome('hero');
     if(S.enemy.hp<=0)await roundWin();else{S.phase='idle';renderAll();}
   }finally{S.usingUlt=false;renderHud();}
 }
@@ -2452,7 +2496,7 @@ function renderHud(){
   $('#goldNum').textContent = fmt(S.gold);
   spinSub.textContent = S.spins + '회';
   spinBtn.disabled = !(S.phase === 'idle' && S.spins > 0);
-  $('#lvNum').textContent = 'R' + S.round;
+  $('#app').dataset.phase=S.phase;
  var lock=$('#guardLock'); lock.disabled=S.phase!=='idle'||!S.guardFree;
  lock.setAttribute('aria-pressed',String(!!S.guardArmed));
  lock.textContent=S.guardFree?(S.guardArmed?'🛡️ 방패 예약됨':'🛡️ 방패 고정'):(S.phase==='start'?'🛡️ 방패 고정':'🛡️ 사용함');
@@ -2466,15 +2510,15 @@ function renderEnemy(){
   var pct = clamp(e.hp / e.maxHp, 0, 1);
   var barWidth = (pct * 100).toFixed(1) + '%';
   var trail = $('#bossTrail');
-  var firstBoss = S.round === 1;
+  var firstBoss = true;
   $('#bossPlate').classList.toggle('impact-hp', firstBoss);
   trail.hidden = !firstBoss;
   trail.classList.toggle('snap', pct === 1);
   trail.style.width = barWidth;
   $('#bossBar').style.width = barWidth;
-  $('#bossPct').textContent = Math.round(pct * 100) + '%';
+  $('#bossPct').textContent = e.maxHp<100000 ? fmt(e.hp)+' / '+fmt(e.maxHp) : Math.round(pct*100)+'%';
   $('#bossName').textContent = e.name;
-  $('#bossMark').textContent = S.round === 1 ? '🌱' : '☠';
+  $('#bossMark').textContent = S.round%5===0 ? '♛' : '◆';
   $('#bossLv').textContent = 'Lv.' + (e.lv || 50);
   var parts = [];
   if(S.poison > 0) parts.push({ t: '☠️ 독 ' + S.poison, c: '#8ff0a4' });
@@ -2486,9 +2530,6 @@ function renderEnemy(){
 }
 
 function renderPlayer(){
-  var av=$('#avatarImg'), icon=ASSET_SRC[heroAssetKey(S.job)];
-  if(av.dataset.requested!==icon){av.dataset.requested=icon;delete av.dataset.fallback;av.src=icon;}
-  av.alt = S.job==='mage'?'주닝기사 마법사':S.job==='sword'?'주닝기사 검사':'주닝기사';
   STG.setHero(S.hp, S.maxHp);
   var pct = clamp(S.hp / S.maxHp, 0, 1);
   $('#heroBar').style.width = (pct * 100).toFixed(1) + '%';
@@ -2540,6 +2581,7 @@ function renderSideInfo(){
   el.textContent = S.enemy ? S.enemy.name + ' (HP ' + fmt(S.enemy.hp) + ')' : '-';
   document.getElementById('siAtk').textContent = S.enemy ? '-' + S.enemy.atk : '-';
  var p=S.enemy&&S.enemy.hp>0&&S.phase!=='start'?responsePlan((S.bossTurns||0)+1):null;
+ $('#intent').classList.toggle('warning',!!(p&&p.special));
  $('#intent').textContent=p?'다음: '+p.name+' · 피해 '+fmt(p.dmg)+(p.tip?' · '+p.tip:''):'전투 대기 중';
   var nb = bossFor(S.round + 1);
   document.getElementById('siNext').textContent = nb.name;
@@ -2577,6 +2619,7 @@ function popup(text, color, sub, opts){
 }
 
 function shake(strength){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
   var app = $('#app');
   app.classList.remove('shake');
   void app.offsetWidth;
@@ -2648,13 +2691,15 @@ var RuneFX = (function(){
   return {play:play};
 })();
 
-function hitEnemy(amount, color, sub, big, effect, skillKey){
-  try { window.SpinParticleFX.play(effect, color, big); } catch(e) { console.warn('Particle FX',e); }
+function hitEnemy(amount, color, sub, big, effect, skillKey, options){
+  options=options||{};
+  var classArt=!!ChronoFX.skills[skillKey];
+  try { if(!classArt)window.SpinParticleFX.play(effect, color, big); } catch(e) { console.warn('Particle FX',e); }
   amount = Math.max(1, Math.round(amount));
   var removed = Math.min(S.enemy.hp, amount);
   S.enemy.hp = Math.max(0, S.enemy.hp - amount);
   S.dealt += amount;
-  if(JOB_SKILLS[S.job] && !S.usingUlt) S.ult=Math.min(100,(S.ult||0)+20);
+  if(JOB_SKILLS[S.job] && !S.usingUlt && !options.noCharge) S.ult=Math.min(100,(S.ult||0)+20);
   renderUltimate();
   var hold = 0;
   if(S.round >= 1){
@@ -2662,16 +2707,20 @@ function hitEnemy(amount, color, sub, big, effect, skillKey){
     var style = S.enemy.hp === 0 ? 'finish' : big ? 'crit'
                 : isTick ? 'tick' : /^(heavy|blast|fire|block)$/.test(effect) ? 'heavy' : 'normal';
     var activeColor = (style === 'finish' || style === 'crit') ? '#ffcf79' : color || '#ff7fb0';
-    hold = STG.contact(effect, activeColor, style);
-    SFX.impact(style);
+    hold = STG.contact(effect, activeColor, style, classArt);
+    if(!options.silent){
+      if(classArt)SFX.artHit(skillKey,style==='finish'||options.ult);
+      else SFX.impact(style);
+    }
     popup('-' + fmt(removed), activeColor,
-      style === 'finish' ? (big ? '치명타 · 마무리' : '마무리') : style === 'crit' ? '치명타' : sub || '',
-      { crit:style === 'crit' || style === 'finish', px:.74, py:style === 'finish' ? .44 : .52 });
+      classArt ? (style==='finish'?'마무리':sub||'명중') : style === 'finish' ? (big ? '치명타 · 마무리' : '마무리') : style === 'crit' ? '치명타' : sub || '',
+      { crit:style==='finish'||(style==='crit'&&!classArt), px:classArt?.78:.74,
+        py:classArt?.53-(options.part||0)*.088:(style==='finish'?.44:.52) });
   }else{
     hitEnemyFx(amount, color, sub, big);
   }
-  if(effect) RuneFX.play(effect,'boss',visualSkill(skillKey));
-  if(big || /^(heavy|blast|fire)$/.test(effect)) shake(true);
+  if(effect&&!classArt) RuneFX.play(effect,'boss',visualSkill(skillKey));
+  if(!classArt&&(big || /^(heavy|blast|fire)$/.test(effect))) shake(true);
   if(S.round === 1){
     var label = S.enemy.hp === 0 ? '마무리' : big ? '치명타' :
       sub === '🔥 화상' ? '화상' : effect === 'poison' ? '독' : '명중';
@@ -2697,6 +2746,10 @@ function dealDamage(base, kind, skillKey){
   var cm = 1 + 0.15 * Math.min(S.combo, cap);
   var mult = S.mult;
   var total = base * mult * cm * (1 + (S.round-1)*0.055) * (S.job === 'mage' ? (kind === 'fire' || kind === 'bomb' ? 1.65 : 1.12) : S.job === 'sword' ? (kind === 'slash' || kind === 'heavy' ? 1.5 : 1.12) : 1.15);
+  var isSword=S.job==='sword' && JOB_SKILLS.sword.includes(skillKey);
+  var isMage=S.job==='mage' && JOB_SKILLS.mage.includes(skillKey);
+  var fracture=isSword && S.fracture, resonance=isMage && S.runeCount===2;
+  if(fracture) total*=1.15;
   var firstBonus = false;
   if(S.relics.indexOf('firstspin') >= 0 && !S.firstDmgUsed){
     total *= 2;
@@ -2715,12 +2768,38 @@ function dealDamage(base, kind, skillKey){
 
   if(mult > 1){SFX.mult();if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches)shake(false);}
   renderStats();
+  if(isSword||isMage)return classAttack(skillKey,total,fracture,resonance);
   return STG.attack(kind || 'slash').then(function(){
     var art=visualSkill(skillKey);
     var hold = hitEnemy(total, mult > 1 ? '#ffd24a' : art ? art[0] : kind === 'fire' ? '#ffae65' : '#ff6b9d',
       bits.join(' '), mult > 1 || total >= 100, kind === 'bomb' ? 'blast' : (kind || 'slash'),skillKey);
-    return hold ? new Promise(function(resolve){setTimeout(function(){resolve(total);}, hold);}) : total;
+    return asyncImpact(hold).then(function(){return STG.returnHome('hero');}).then(function(){return total;});
   });
+}
+
+async function classAttack(key,damage,fracture,resonance){
+  const d=CHIP_DEFS[key], sword=S.job==='sword';
+  if(sword){ if(fracture)S.fracture=false; }
+  else S.runeCount=resonance?0:(S.runeCount||0)+1;
+  var phrase=fracture?'균열 파쇄 · +15%':resonance?'룬 공명 · 추가 타격':
+    sword?d.detail:'룬 각인 '+S.runeCount+'/3';
+  callSkill(d.name,phrase,key);
+  renderClassCue();
+  await STG.artAttack(key);
+  var pieces=key==='swordstorm'||key==='arcane'?[Math.round(damage*.68),damage-Math.round(damage*.68)]:[damage];
+  if(resonance)pieces.push(Math.round(damage*.20));
+  var dealt=0;
+  for(var i=0;i<pieces.length&&S.enemy.hp>0;i++){
+    if(i){STG.sendEcho(key,125);await sleep(125);STG.artEcho(ChronoFX.skills[key].hue);}
+    dealt+=Math.min(pieces[i],S.enemy.hp);
+    var h=skillHit(pieces[i],key,i?'연격':d.name,{noCharge:i>0,part:i,silent:false});
+    await asyncImpact(h);
+  }
+  if(key==='crossblade'&&S.enemy.hp>0)S.fracture=true;
+  renderClassCue();
+  log(d.name+' · '+fmt(dealt)+' 피해'+(resonance?' · 룬 공명':fracture?' · 균열 파쇄':''),'big');
+  await STG.returnHome('hero');
+  return dealt;
 }
 
 function gainGold(n, quiet){
@@ -2795,7 +2874,7 @@ function resolveEffect(idx, depth){
       popup('독 +' + d.poison, '#8ff0a4', '☠️ 매 스핀 지속 피해', { px: 0.32, py: 0.52 });
       log('☠️ 독 +' + d.poison + ' (매 스핀 ' + S.poison + ' 피해)', 'poison');
       renderEnemy();
-      return sleep(240);
+      return STG.returnHome('hero');
     });
   }
 
@@ -2808,7 +2887,7 @@ function resolveEffect(idx, depth){
     log('🛡️ 보호막 +' + d.shield + ' (지금 ' + S.shield + ')');
     renderEnemy(); renderStats();
     if(S.relics.indexOf('shieldbash') >= 0){
-      return sleep(150).then(function(){ hitEnemy(d.shield, '#8fc9ff', '방패 강타', false, 'block'); return sleep(200); });
+      return STG.attack('heavy').then(function(){hitEnemy(d.shield,'#8fc9ff','방패 강타',false,'block');return sleep(75);}).then(function(){return STG.returnHome('hero');});
     }
     return sleep(260);
   }
@@ -2842,7 +2921,7 @@ function resolveEffect(idx, depth){
       return sleep(240).then(function(){ return STG.attack('bomb'); }).then(function(){
         hitEnemy(jd, '#ffd24a', '×4', true, 'blast');
         renderStats();
-        return sleep(240);
+        return STG.returnHome('hero');
       });
     }
     RuneFX.play('miss','wheel');
@@ -2917,6 +2996,7 @@ function bossFor(round){
 }
 
 function startRound(){
+  selectedWedge=null;
   var b = bossFor(S.round);
   S.enemy = { name:b.name, lv:b.lv, img:b.img, fx:b.fx, hp:b.hp, maxHp:b.hp, atk:b.atk }; S.bossTurns=0;
   S.spins = S.maxSpins + (S.round <= 5 ? 2 : 0);
@@ -2927,10 +3007,13 @@ function startRound(){
   S.burn = 0;
   S.shield = 0;
   S.firstDmgUsed = false;
+  S.fracture=false;S.runeCount=0;
+  $('#skillCue').hidden=true;
   S.phase = 'idle';
   S.log = [];
+  LunaStage.select(S.round,b.region);
   STG.setRound(S.round, b);
-  document.querySelector('#hud .who .nm').textContent = S.job === 'mage' ? '별빛 룬술사' : S.job === 'sword' ? '달빛 검사' : '운명의 견습생';
+  document.querySelector('.who .nm').textContent = S.job === 'mage' ? '별빛 룬술사' : S.job === 'sword' ? '달빛 검사' : '운명의 견습생';
   document.getElementById('bossName').title = b.lore || '';
   if(b.region) log('📖 '+b.region+' · '+b.lore);
   STG.setHero(S.hp, S.maxHp);
@@ -2948,8 +3031,7 @@ function doSpin(){
 
   var locked=!!S.guardArmed,temporary=false;
   if(locked){S.guardFree=false;S.guardArmed=false;renderHud();}
-  var targetIdx = (window.__rk && window.__rk._forceIdx !== null) ? window.__rk._forceIdx : Math.floor(Math.random() * S.wheel.length);
-  if(window.__rk) window.__rk._forceIdx = null;
+  var targetIdx = Math.floor(Math.random() * S.wheel.length);
   targetIdx = Math.max(0, Math.min(S.wheel.length - 1, targetIdx | 0));
 
  if(locked){
@@ -2999,7 +3081,7 @@ function counterAttack(){
     S.shield -= absorbed;
     dmg -= absorbed;
   }
-  return STG.bossAttack(dmg > 0 ? 'hit' : 'block').then(function(){
+  return STG.bossAttack(dmg>0?'hit':'block',p.special).then(function(){
     if(absorbed > 0){
       if(S.round === 1) STG.guardContact(dmg > 0);
       else STG.dmgHero(absorbed, 'block');
@@ -3024,7 +3106,7 @@ function counterAttack(){
       if(S.round !== 1) shake(false);
     }
     renderStats();
-    return sleep(280);
+    return sleep(78).then(function(){return STG.returnHome('boss');});
   });
 }
 
@@ -3065,7 +3147,7 @@ function nextRound(){
   S.hp = Math.min(S.maxHp, S.hp + 25);
   if(S.round === 6 && S.job === 'novice'){
     S.phase = 'job';
-    showOverlay('<div class="ov-kicker">전직 · 운명의 룬</div><div class="ov-title">당신의 길을 선택하세요</div><div class="ov-rules"><div class="job-preview"><figure><img src="assets/hero-chibi-sword.webp" alt=""><figcaption><b>검사</b><span>검기·강타 +50%</span></figcaption></figure><figure><img src="assets/hero-chibi-mage.webp" alt=""><figcaption><b>마법사</b><span>화염·폭발 +65%</span></figcaption></figure></div></div><div class="ov-actions"><button class="big-btn" id="jobSword">⚔️ 검사 전직</button><button class="big-btn" id="jobMage">🔮 마법사 전직</button></div>');
+    showOverlay('<div class="ov-kicker">전직 · 운명의 룬</div><div class="ov-title">당신의 길을 선택하세요</div><div class="ov-rules"><div class="job-preview career-choice"><figure class="iron"><img src="'+ASSET_SRC.sword+'" alt="청동 갑옷과 대검을 든 달빛 검사"><figcaption><b>달빛 검사</b><em>부서질 때까지 한 발 더.</em><span>십자 검기로 균열을 내고 다음 검술 +15%</span></figcaption><button class="big-btn" id="jobSword">검사 선택</button></figure><figure class="star"><img src="'+ASSET_SRC.mage+'" alt="별빛 로브와 지팡이를 든 룬술사"><figcaption><b>별빛 룬술사</b><em>한 수 앞에서 별을 부른다.</em><span>세 번째 주문에서 룬 공명으로 추가 피해 +20%</span></figcaption><button class="big-btn" id="jobMage">마법사 선택</button></figure></div></div>');
     function choose(job){S.job=job;S.ult=0;var skills=JOB_SKILLS[job],n=0;S.wheel=S.wheel.map(function(k){return CHIP_DEFS[k].type==='dmg'?skills[(n++)%skills.length]:k;});hideOverlay();startRound();}
     document.getElementById('jobSword').onclick=function(){choose('sword');};
     document.getElementById('jobMage').onclick=function(){choose('mage');};
@@ -3222,6 +3304,9 @@ function renderShop(bonus){
     '<button class="big-btn" data-act="next">다음 라운드 ▶</button></div>';
 
   $('#shopInner').innerHTML = html;
+  $('#shopInner').querySelectorAll('[data-chip] .emoji').forEach(function(item,i){
+    var icon=document.createElement('img');icon.src=LunaWheel.art(st.chips[i]).toDataURL();icon.alt='';item.replaceChildren(icon);
+  });
 
   $('#shopInner').querySelectorAll('[data-chip]').forEach(function(btn){
     btn.addEventListener('click', function(){ beginPlacement(parseInt(btn.getAttribute('data-chip'), 10)); });
@@ -3236,7 +3321,7 @@ function renderShop(bonus){
 
 function chipDesc(d){
   switch(d.type){
-    case 'dmg': return d.dmg + ' 피해' + (d.burn ? ' + 화상' + d.burn : '');
+    case 'dmg': return d.dmg + ' 피해' + (d.burn ? ' + 화상' + d.burn : '') + (d.detail?' · '+d.detail:'');
     case 'coin': return '+' + d.gold + 'G 획득';
     case 'respin': return '무료 스핀 +' + d.spins + (d.combo ? ' · 콤보 +' + d.combo : '');
     case 'mult': return '다음 타격 ×' + d.mult + ' (중첩)';
@@ -3414,20 +3499,13 @@ function showStart(){
   S.phase = 'start';
   var saved=getSave();renderHud();renderSideInfo();
   showOverlay(
-    '<div class="ov-kicker">KNIGHT ROULETTE</div>' +
-    '<img class="ov-hero" src="' + ASSET_SRC.hero + '" alt="주닝기사">' +
-    '<div class="ov-title"><span class="gold">주닝기사</span> 룰렛</div>' +
-    '<div class="ov-sub">운명의 룰렛에 갇힌 왕국. 열 개의 룬을 되찾고 50라운드의 왕좌에 도전하라</div>' +
-    '<div class="ov-rules">' +
-      '<p>🎡 <b>SPIN</b>을 눌러 룰렛을 돌리고, 정해진 스핀 안에 보스를 잡아라.</p>' +
-      '<p>✖️ <b>배수</b>를 겹쳐 두고 ⚔️ <b>강타</b>로 터뜨리면 <b>수백 피해</b>!</p>' +
-      '<p>🛒 라운드를 깨면 산타 소녀 상점에서 <b>칸</b>과 <b>유물</b>을 사서 내 판을 개조한다.</p>' +
-      '<p>🛡️ 보스는 매 스핀 반격한다. 방패로 막아라.</p>' +
-      '<p>🐉 5라운드 클리어 후 검사 또는 마법사로 전직한다. 최종 목표는 50라운드!</p>' +
-    '</div>' +
-    '<div class="ov-best">최고 기록 · <b>' + recordLabel(S.best) + '</b></div>' +
-    '<div class="ov-actions">'+(saved?'<button class="big-btn" id="resumeBtn">▶ 이어하기 (R'+saved.round+')</button>':'')+'<button class="'+(saved?'ghost-btn':'big-btn')+'" id="startBtn">'+(saved?'🔄 새로 시작':'▶ 시작하기')+'</button></div>'
+    '<div class="skyArt"></div><div class="opening"><div class="ov-kicker">ROULETTE KNIGHT</div><h1>룰렛나이트</h1><span>열 개의 룬과 운명의 왕좌</span></div>'+
+    '<div class="company"><img src="'+ASSET_SRC.mage+'" alt=""><img src="'+ASSET_SRC.hero+'" alt="은빛 기사"><img src="'+ASSET_SRC.sword+'" alt=""></div>'+
+    '<div class="lobby"><div class="ov-kicker">◆　50 ROUND QUEST　◆</div><h2>룰렛을 돌려 왕국을 구하세요</h2><p>칩을 모아 나만의 룰렛을 만들고<br>5라운드에서 승리하면 검사나 마법사로 전직하세요.</p>'+
+    '<div class="ov-actions">'+(saved?'<button class="big-btn" id="resumeBtn">이어서 모험하기 · R'+saved.round+'</button>':'')+'<button class="'+(saved?'ghost-btn':'big-btn')+'" id="startBtn">'+(saved?'새로 시작':'모험 시작　›')+'</button></div>'+
+    '<div class="lobbyFooter"><button id="instructions">게임 방법</button><span>최고 기록　'+recordLabel(S.best)+'</span></div></div>'
   );
+  $('#instructions').onclick=showHelp;
   if(saved)$('#resumeBtn').onclick=function(){SFX.unlock();hideOverlay();resumeRun(saved);};
   document.getElementById('startBtn').addEventListener('click', function(){
     if(saved&&!window.confirm('저장한 진행을 지우고 새로 시작할까요?'))return;
@@ -3445,6 +3523,7 @@ function resetRun(){
   S.relics = []; S.dealt = 0; S.expands = 0; S.spinBuys = 0;
   S.clearedOnce = false; S.endless=false; S.history=[]; S.guardFree=false; S.guardArmed=false;
   S.lastBonus = 0;
+  S.fracture=false;S.runeCount=0;
   S.mult = 1; S.combo = 0; S.poison = 0; S.burn = 0; S.shield = 0;
   shopState = null;
   placement = null;
@@ -3456,7 +3535,7 @@ function showHelp(){
     '<div class="ov-kicker">HOW TO PLAY</div>' +
     '<div class="ov-title">규칙</div>' +
     '<div class="ov-rules">' +
-      '<p>⚔️ 왼쪽 <b>주닝기사</b>가 오른쪽 보스와 싸운다. 룰렛에서 멈춘 칸이 곧 공격이다.</p>' +
+      '<p>⚔️ 왼쪽 <b>은빛 기사</b>가 오른쪽 보스와 싸운다. 룰렛에서 멈춘 칸이 곧 공격이다.</p>' +
       '<p>🎯 라운드마다 보스가 나온다. <b>정해진 스핀</b> 안에 보스 HP를 0으로 만들면 클리어.</p>' +
       '<p>🎡 멈춘 칸의 효과가 발동한다. 피해·골드·재회전·배수·독·방패.</p>' +
       '<p>✖️ <b>배수 칸</b>은 다음 타격에 곱해지고 <b>중첩</b>된다.</p>' +
@@ -3600,46 +3679,6 @@ window.addEventListener('orientationchange', function(){
     if(placement){ lastDraw = performance.now(); draw(); }
   }, 90);
 })();
-
-/* debug / test hook */
-window.__rk = {
-  S: S,
-  _forceIdx: null,
-  force: function(i){ window.__rk._forceIdx = i; },
-  chipDefs: CHIP_DEFS,
-  artId: function(round){var c=getBossPortrait(round);return c ? c.campaignId : null;},
-  relics: RELIC_DEFS,
-  spin: doSpin,
-  render: renderAll,
-  setSpeed: function(v){ SPEED = v; },
-  buyRelic: function(i){ buyRelic(i); },
-  shopAction: shopAction,
-  setEnemyHp: function(v){ S.enemy.hp = v; renderEnemy(); },
-  setGold: function(v){ S.gold = v; renderHud(); },
-  winRound: function(){ return roundWin(); },
-  openShop: openShop,
-  shopState: function(){ return shopState; },
-  buyChipAt: function(i){ beginPlacement(i); },
-  placeAt: function(idx){ commitPlacement(idx); },
-  nextRound: nextRound,
-  start: function(){ resetRun(); startRound(); },
-  setRoundAt: function(n){ closeShop(); hideOverlay(); S.round = n; S.spins = S.maxSpins; startRound(); },
-  stage: STG,
-  images: function(){
-    var out = {};
-    Object.keys(IMG).forEach(function(k){
-      out[k] = IMG[k] ? { w: IMG[k].naturalWidth, h: IMG[k].naturalHeight, src: IMG[k].currentSrc } : null;
-    });
-    return out;
-  },
-  failed: function(){ return loadFailed.slice(); },
-  state: function(){
-    return {
-      phase: S.phase, round: S.round, gold: S.gold, hp: S.hp, spins: S.spins,
-      enemyHp: S.enemy ? S.enemy.hp : null, wheel: S.wheel.slice(), relics: S.relics.slice()
-    };
-  }
-};
 
 })();
 </script>
