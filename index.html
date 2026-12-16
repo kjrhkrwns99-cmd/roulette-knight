@@ -463,6 +463,7 @@ window.SpinParticleFX = (() => {
 <script src="luna-stage.js"></script>
 <script src="chrono-fx.js"></script>
 <script src="duel-motion.js"></script>
+<script src="frost.js"></script>
 <script src="luna-wheel.js"></script>
 </head>
 <body>
@@ -483,6 +484,7 @@ window.SpinParticleFX = (() => {
   <section id="stage" aria-label="전투 무대">
     <canvas id="stageCanvas"></canvas>
     <div id="duelCue" hidden></div>
+    <div id="frostCue" role="status" hidden><i aria-hidden="true"></i><b>빙결 파동</b><span>다음 반격</span></div>
     <div id="skillCue" hidden><b></b><span></span></div>
     <div id="classState" hidden></div>
     <div class="who">
@@ -1882,6 +1884,11 @@ var STG = (function(){
     if(V.dead && deadP >= 1){ V.dead = null; V.gone = true; }
 
     var fxAnchor={hx:hx,hy:f.hero.y-heroH()*.52,bx:bx,by:by-bh*.52,w:W,h:H,heroH:heroH()};
+    var frostTime = reducedMotion.matches ? 0 : t;
+    var frostR = Math.min(W*.267,H*.375);
+    var frostY = by - bh*.51 + incDy;
+    var frostReady = !V.gone && isIceWindup();
+    if(frostReady) FrostSigil.behind(g,bx,frostY,frostR,frostTime,W,H);
     ChronoFX.back(g,fxAnchor,now(),reducedMotion.matches);
     var pulseTime = reducedMotion.matches ? 0 : t;
     LunaStage.under(g,W,H,pulseTime,level,heroX(),baseY,Math.min(W*.181,H*.23),true,S&&S.ult>=100,false);
@@ -1897,6 +1904,10 @@ var STG = (function(){
     // boss
     if(!V.gone) drawBoss(t,incA,deadP,bx,by+incDy,f.boss);
 
+    if(frostReady) FrostSigil.orbit(g,bx,frostY,frostR,frostTime);
+    if(!reducedMotion.matches && V.clash && V.clash.frost) {
+      FrostSigil.wave(g,V.clash.x*W,V.clash.y*H,frostR,(now()-V.clash.t)/V.clash.duration);
+    }
     // boss status flames / poison
     if(V.burn > 0 || V.poison > 0){
       var acy = by - bh * 0.5;
@@ -2243,7 +2254,9 @@ var STG = (function(){
       await waitTrack(a,a.prep);
       SFX.approach('boss',special);
       await waitTrack(a,a.travel);
-      timeContact('boss',special,mode==='block',mode==='block'?'#8bd1ff':'#ff6f65');
+      var cold=!!special&&isIceRegion();
+      timeContact('boss',special,mode==='block',cold?'#74efff':mode==='block'?'#8bd1ff':'#ff6f65');
+      if(V.clash)V.clash.frost=cold;
       duelCue(null);
     },
 
@@ -2489,7 +2502,14 @@ async function castUltimate(){
     if(S.enemy.hp<=0)await roundWin();else{S.phase='idle';renderAll();}
   }finally{S.usingUlt=false;renderHud();}
 }
+// Read the existing third-turn plan, don't add a second combat mechanic.
+function isIceRegion(){ return S && S.round>=16 && S.round<=20; }
+function isIceWindup(){
+  return isIceRegion() && (S.phase==='idle'||S.phase==='spinning') && S.enemy && S.enemy.hp>0
+         && (S.bossTurns||0)%3===2;
+}
 function renderHud(){
+  $('#frostCue').hidden=!isIceWindup();
   renderUltimate();
   $('#roundNum').textContent = S.round;
   $('#spinsNum').textContent = S.spins;
@@ -2583,6 +2603,12 @@ function renderSideInfo(){
  var p=S.enemy&&S.enemy.hp>0&&S.phase!=='start'?responsePlan((S.bossTurns||0)+1):null;
  $('#intent').classList.toggle('warning',!!(p&&p.special));
  $('#intent').textContent=p?'다음: '+p.name+' · 피해 '+fmt(p.dmg)+(p.tip?' · '+p.tip:''):'전투 대기 중';
+ var cold=isIceRegion()&&p&&p.special;
+ $('#intent').classList.toggle('icy',!!cold);
+ if(cold){
+   var charge=S.spins-(S.phase==='idle'?1:0);
+   $('#intent').textContent='빙결 파동 · 피해 '+fmt(p.dmg)+(charge>1?' · 스핀 추가 −1':charge===1?' · 스핀 −1 가능':'');
+ }
   var nb = bossFor(S.round + 1);
   document.getElementById('siNext').textContent = nb.name;
   document.getElementById('siWheel').textContent = S.wheel.length + ' / ' + S.relics.length;
@@ -3070,9 +3096,10 @@ function counterAttack(){
  var p=responsePlan(S.bossTurns),zone=p.zone,dmg=p.dmg;
  if(p.special){
     if(zone===4||zone===7){var heal=Math.min(e.maxHp-e.hp,Math.ceil(e.maxHp*.025));e.hp+=heal;renderEnemy();}
-    if(zone===3&&S.round>5&&S.spins>1)S.spins--;
+    var iceCost=zone===3&&S.round>5&&S.spins>1;
+    if(iceCost)S.spins--;
     if(zone===5||zone===9)S.shield=Math.floor(S.shield*.7);
-    popup(p.name, '#ffcf79','보스 고유 스킬',{px:.65,py:.25,big:true});
+    popup(p.name, isIceRegion()?'#a6f6ff':'#ffcf79',iceCost&&isIceRegion()?'스핀 추가 −1':'보스 고유 스킬',{px:.65,py:.25,big:true});
     log('⚠️ '+p.name,'big');
   }
   var absorbed = 0;

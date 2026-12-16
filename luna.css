@@ -162,3 +162,12 @@ body:has(#shop:not(.hidden)) #fx{display:none}
 .job-preview.career-choice .star .big-btn{background:linear-gradient(#6e81bf,#3d4588 55%,#493364);border-color:#aeb9e9;box-shadow:0 2px 0 #232e56,inset 0 0 0 1px #7c80b4}
 .company img:first-child,.company img:last-child{height:89%;bottom:1%}
 .company img:first-child{height:92%}
+
+/* The ice warning stays inside the battle field without stealing input. */
+#stage{container-type:size}
+#frostCue:not([hidden]){display:flex;position:absolute;z-index:3;pointer-events:none;left:50%;top:max(46px,17%);transform:translateX(-50%);align-items:center;white-space:nowrap;gap:6px;padding:4px 18px;color:white;font:900 14px/1.25 var(--serif);text-shadow:0 1px 2px #071c49,0 0 9px #199df9;background:linear-gradient(90deg,#1528651a,#0d234dea 14%,#143367f5 50%,#0d234dea 86%,#1528651a);border-block:1px solid #8cf2ff;clip-path:polygon(12px 0,calc(100% - 12px) 0,100% 50%,calc(100% - 12px) 100%,12px 100%,0 50%)}
+#frostCue i{width:14px;height:18px;background:conic-gradient(from 0deg,#93f5ff,#288dee,#516ed9,#efffff,#b0fbff,#fff);clip-path:polygon(50% 0,65% 38%,100% 50%,65% 62%,50% 100%,35% 62%,0 50%,35% 38%)}
+#frostCue span{font:800 11px/1.4 system-ui;color:#a3ebff}
+#intent.icy{color:#a0f2ff;text-shadow:0 0 10px #387bdb88}
+@container (max-height:260px){#frostCue:not([hidden]){top:15px;font-size:12px;padding:2px 9px}#frostCue span{display:none}}
+@container (max-height:260px) and (max-width:435px){#frostCue:not([hidden]){top:15px;font-size:10px;padding:2px 7px}#frostCue i{display:none}}
