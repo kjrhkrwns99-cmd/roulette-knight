@@ -171,3 +171,15 @@ body:has(#shop:not(.hidden)) #fx{display:none}
 #intent.icy{color:#a0f2ff;text-shadow:0 0 10px #387bdb88}
 @container (max-height:260px){#frostCue:not([hidden]){top:15px;font-size:12px;padding:2px 9px}#frostCue span{display:none}}
 @container (max-height:260px) and (max-width:435px){#frostCue:not([hidden]){top:15px;font-size:10px;padding:2px 7px}#frostCue i{display:none}}
+/* The settled effect remains visible after the fleeting combat animation. */
+#spinRecap:not([hidden]){--effect:#ecbc74;flex:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:5px 7px;align-items:center;padding:5px 9px;min-height:34px;border:1px solid #767291;border-inline-start:3px solid var(--effect);border-radius:8px;background:linear-gradient(110deg,#352940,#151f38 75%);box-shadow:0 2px 5px #03071670}
+#spinRecap[data-tone=coin],#spinRecap[data-tone=jackpot]{--effect:#ffdc90}
+#spinRecap[data-tone=dmg],#spinRecap[data-tone=bomb]{--effect:#ffb3a3}
+#spinRecap[data-tone=shield]{--effect:#a2ddff}
+#spinRecap[data-tone=respin],#spinRecap[data-tone=mult]{--effect:#dac0ff}
+#spinRecap[data-tone=poison]{--effect:#a9eebb}
+.recap-name{display:flex;align-items:center;gap:4px;min-width:0;line-height:1.25;color:#fff3dd;font-size:13px;word-break:keep-all}
+.recap-name i{font-style:normal}
+.recap-label{margin-right:2px;white-space:nowrap;color:#d1d9ed;font-size:10px;font-weight:800;letter-spacing:.02em}
+#recapValue{text-align:right;color:var(--effect);font-size:13px;font-weight:900;line-height:1.3;word-break:keep-all}
+@media(max-width:365px), (max-height:660px){#spinRecap:not([hidden]){padding:4px 6px;min-height:31px}.recap-name,#recapValue{font-size:11px}}

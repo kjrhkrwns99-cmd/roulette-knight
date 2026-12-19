@@ -459,7 +459,7 @@ window.SpinParticleFX = (() => {
 <link rel="preload" as="image" href="assets/hero-chibi-novice.webp">
 <link rel="preload" as="image" href="assets/boss_slime.png">
 <link rel="preload" as="image" href="assets/npc_santa.png">
-<link rel="stylesheet" href="luna.css">
+<link rel="stylesheet" href="luna.css?v=spin-recap-1219">
 <script src="luna-stage.js"></script>
 <script src="chrono-fx.js"></script>
 <script src="duel-motion.js"></script>
@@ -512,6 +512,10 @@ window.SpinParticleFX = (() => {
   </div>
 
   <aside id="sideCol">
+<section id="spinRecap" hidden role="status" aria-live="polite" aria-atomic="true">
+  <div class="recap-name"><span class="recap-label">스핀 결과</span><i aria-hidden="true" id="recapIcon"></i><b id="recapName"></b></div>
+  <div id="recapValue"></div>
+</section>
 <div id="turnTools"><b id="intent">전투 대기 중</b><button id="guardLock" aria-pressed="false">🛡️ 방패 고정</button><button id="speedToggle" aria-pressed="false">1×</button></div><div id="spinHistory" aria-label="최근 스핀"></div>
     <div id="relicStrip" class="hidden"></div>
     <div id="statRow">
@@ -3023,6 +3027,7 @@ function bossFor(round){
 
 function startRound(){
   selectedWedge=null;
+  putRecap(null);
   var b = bossFor(S.round);
   S.enemy = { name:b.name, lv:b.lv, img:b.img, fx:b.fx, hp:b.hp, maxHp:b.hp, atk:b.atk }; S.bossTurns=0;
   S.spins = S.maxSpins + (S.round <= 5 ? 2 : 0);
@@ -3047,9 +3052,38 @@ function startRound(){
   renderAll();
 }
 
+// Only use already resolved combat values; this changes neither payouts nor the RNG.
+function spinView(){
+  return {hp:S.enemy.hp,gold:S.gold,spins:S.spins,shield:S.shield,
+    poison:S.poison,burn:S.burn,mult:S.mult,combo:S.combo,fracture:S.fracture,runes:S.runeCount};
+}
+function recapChange(before, chip){
+  var a=spinView(), rows=[];
+  if(a.hp<before.hp)rows.push('피해 '+fmt(before.hp-a.hp));
+  if(a.gold>before.gold)rows.push('+'+fmt(a.gold-before.gold)+'G');
+  if(a.shield>before.shield)rows.push('보호막 +'+fmt(a.shield-before.shield));
+  if(a.spins>before.spins)rows.push('스핀 +'+fmt(a.spins-before.spins));
+  if(a.mult>before.mult)rows.push('다음 공격 ×'+(Math.round(a.mult*100)/100));
+  if(a.poison>before.poison)rows.push('독 +'+fmt(a.poison-before.poison));
+  if(a.burn>before.burn)rows.push('화상 +'+fmt(a.burn-before.burn));
+  if(a.combo>before.combo && chip.type==='respin') rows.push('콤보 +'+fmt(a.combo-before.combo));
+  if(a.fracture&&!before.fracture)rows.push('균열');
+  if(a.runes>before.runes)rows.push('각인 '+a.runes+'/3');
+  putRecap(chip, rows.length?rows:['추가 효과 없음']);
+}
+function putRecap(chip, rows){
+  var el=$('#spinRecap');
+  if(!chip){el.hidden=true;return}
+  el.dataset.tone=chip.type;
+  $('#recapIcon').textContent=chip.emoji;
+  $('#recapName').textContent=chip.name;
+  $('#recapValue').textContent=rows.join(' · ');
+  el.hidden=false;
+}
 function doSpin(){
   if(S.phase !== 'idle' || S.spins <= 0) return Promise.resolve();
   S.phase = 'spinning';
+  putRecap(null);
   SFX.unlock();
   S.spins -= 1;
   renderHud();
@@ -3067,12 +3101,18 @@ function doSpin(){
  return animateTo(targetIdx).then(function(){
     S.phase = 'resolving';
     return sleep(120);
-  }).then(tickStatuses).then(function(){
+  }).then(function(){
+    var hp=S.enemy.hp;
+    return tickStatuses().then(function(){
+      if(S.enemy.hp<=0)putRecap({name:'지속 피해로 마무리',emoji:'✦',type:'poison'},['피해 '+fmt(hp-S.enemy.hp)]);
+    });
+  }).then(function(){
     if(S.enemy.hp<=0)return;
+    var recapStart=spinView();
     var chip=CHIP_DEFS[S.wheel[targetIdx]];
     (S.history=S.history.slice(-4)).push(temporary?'🛡️ 임시 +12':chip.emoji+' '+chip.tag);renderHud();
-    if(temporary){S.shield+=12;STG.barrierFx();SFX.shield();popup('+12','#8fc9ff','임시 보호막',{px:.30,py:.54});log('🛡️ 임시 보호막 +12');renderEnemy();renderStats();return sleep(260);}
-    return resolveSlot(targetIdx,0);
+    if(temporary){S.shield+=12;STG.barrierFx();SFX.shield();popup('+12','#8fc9ff','임시 보호막',{px:.30,py:.54});log('🛡️ 임시 보호막 +12');renderEnemy();renderStats();return sleep(260).then(function(){recapChange(recapStart,{name:'임시 방패',emoji:'🛡️',type:'shield'});});}
+    return resolveSlot(targetIdx,0).then(function(){recapChange(recapStart,chip);});
   }).then(function(){
     if(S.enemy.hp <= 0) return roundWin();
     return counterAttack();
