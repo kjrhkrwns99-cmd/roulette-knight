@@ -1809,6 +1809,47 @@ var STG = (function(){
     }
   }
 
+  // Class contact geometry starts on the same frame that removes boss HP.
+  function drawClassContact(o,p,k){
+    var key=o.skillKey, lite=reducedMotion.matches;
+    var critical=o.kind==='crit'||o.kind==='finish';
+    var palette=ChronoFX.skills[key].hue;
+    var spread=(30+18*easeOut(p))*(critical?1.25:1)*k;
+    var opacity=Math.pow(1-p,1.65);
+    g.translate(o.x,o.y);
+    g.lineCap='round';g.lineJoin='round';
+    function stroke(width,alpha,ink,trace){
+      g.beginPath();trace();
+      g.lineWidth=width*k;g.globalAlpha=opacity*alpha;g.strokeStyle=ink;g.stroke();
+    }
+    function slash(angle,offset){
+      g.save();g.rotate(angle);g.translate(0,offset*k);
+      function line(){g.moveTo(-spread,.22*spread);g.quadraticCurveTo(0,-.26*spread,spread*.82,-.03*spread)}
+      stroke(9,.49,palette,line);stroke(2.6,.98,'#f1fdff',line);g.restore();
+    }
+    if(!lite){
+      if(key==='mooncut')slash(-.78,0);
+      else if(key==='crossblade'||key==='swordUltimate'){slash(-.66,-3);slash(.62,3);}
+      else if(key==='swordstorm'){slash(-.88,-7);slash(-.17,0);slash(.54,7);}
+      else if(key==='meteor'){
+        for(var j=0;j<5;j++){
+          g.save();g.rotate(-1.3+j*.65);
+          stroke(4.8,.75,palette,function(){g.moveTo(spread*.28,0);g.quadraticCurveTo(spread*.72,-spread*.22,spread,spread*.11)});
+          g.restore();
+        }
+      }else if(key==='thunder'||key==='mageUltimate'){
+        for(var i=0;i<3;i++){
+          g.save();g.rotate(-2.4+i*1.92);
+          function arc(){g.moveTo(0,0);g.lineTo(spread*.38,-6*k);g.lineTo(spread*.35,5*k);g.lineTo(spread,-2*k);}
+          stroke(5,.68,palette,arc);stroke(1.8,1,'#f7f2ff',arc);g.restore();
+        }
+      }else{
+        stroke(3,.9,palette,function(){for(var a=0;a<=6;a++){var t=a*TAU/6;var x=Math.cos(t)*spread*.83,y=Math.sin(t)*spread*.6;a?g.lineTo(x,y):g.moveTo(x,y);}g.closePath()});
+      }
+    }
+    if(lite||critical)stroke(lite?1.7:2.8,lite?.6:.92,critical?'#ffe9a9':palette,function(){g.ellipse(0,0,lite?25*k:spread*1.12,lite?16*k:spread*.77,0,0,TAU)});
+  }
+
   function drawImpact(o){
     if(!o) return;
     var p = pp(o), k = H / 210;
@@ -1825,6 +1866,8 @@ var STG = (function(){
       g.strokeStyle = '#fff';
       g.lineWidth = 1.2 * k;
       g.beginPath(); g.arc(-6*k, 0, (20 + 15 * easeOut(p)) * k, -1.1, 1.1); g.stroke();
+    }else if(o.skillKey){
+      drawClassContact(o,p,k);
     }else{
       var r = (10 + o.reach * easeOut(p)) * k;
       g.globalAlpha = .8 * Math.pow(tail, 2);
@@ -2167,7 +2210,8 @@ var STG = (function(){
       timeContact('hero',false,false,color);
     },
 
-    contact: function(kind, color, style, hasArt){
+    contact: function(kind, color, style, skillKey){
+      var hasArt=!!skillKey;
       var k = H / 210, b = bossX(), by = gy(), h = bossH();
       var tiny = style === 'tick';
       var strong = style === 'heavy', huge = style === 'crit' || style === 'finish';
@@ -2180,7 +2224,7 @@ var STG = (function(){
       var time = now();
       V.boss.flash = lite ? 0 : huge ? .7 : strong ? .49 : tiny ? .11 : .32;
       V.flinch = {t0:time,dur:ms(huge ? 395 : strong ? 340 : 245),force:huge ? 1.37 : strong ? 1 : tiny ? .18 : .58};
-      V.impact = {t0:time,dur:ms(huge ? 410 : strong ? 320 : 250),kind:style,color:color,x:x,y:y,
+      V.impact = {t0:time,dur:ms(huge ? 410 : strong ? 320 : 250),kind:style,color:color,x:x,y:y,skillKey:skillKey,
                   shake:huge ? 7 : strong ? 5 : tiny ? 0 : 2,reach:huge ? 57 : strong ? 42 : tiny ? 17 : 28};
       if(!lite){
         burst(x,y,color,huge ? '#fff2c6' : '#fff',hasArt ? (huge ? 17 : 13) : huge ? 27 : strong ? 20 : tiny ? 5 : 13,huge ? 1.55 : strong ? 1.22 : .9);
@@ -2737,14 +2781,14 @@ function hitEnemy(amount, color, sub, big, effect, skillKey, options){
     var style = S.enemy.hp === 0 ? 'finish' : big ? 'crit'
                 : isTick ? 'tick' : /^(heavy|blast|fire|block)$/.test(effect) ? 'heavy' : 'normal';
     var activeColor = (style === 'finish' || style === 'crit') ? '#ffcf79' : color || '#ff7fb0';
-    hold = STG.contact(effect, activeColor, style, classArt);
+    hold = STG.contact(effect, activeColor, style, classArt ? skillKey : null);
     if(!options.silent){
       if(classArt)SFX.artHit(skillKey,style==='finish'||options.ult);
       else SFX.impact(style);
     }
     popup('-' + fmt(removed), activeColor,
-      classArt ? (style==='finish'?'마무리':sub||'명중') : style === 'finish' ? (big ? '치명타 · 마무리' : '마무리') : style === 'crit' ? '치명타' : sub || '',
-      { crit:style==='finish'||(style==='crit'&&!classArt), px:classArt?.78:.74,
+      classArt ? (style==='finish'?'마무리':style==='crit'?'치명타 · '+(sub||'명중'):sub||'명중') : style === 'finish' ? (big ? '치명타 · 마무리' : '마무리') : style === 'crit' ? '치명타' : sub || '',
+      { crit:style==='finish'||style==='crit', px:classArt?.78:.74,
         py:classArt?.53-(options.part||0)*.088:(style==='finish'?.44:.52) });
   }else{
     hitEnemyFx(amount, color, sub, big);
