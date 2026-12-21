@@ -461,10 +461,38 @@ window.SpinParticleFX = (() => {
 <link rel="preload" as="image" href="assets/npc_santa.png">
 <link rel="stylesheet" href="luna.css?v=spin-recap-1219">
 <script src="luna-stage.js"></script>
-<script src="chrono-fx.js"></script>
+<script src="chain-impact1221.js?v=1221-prod"></script>
+<script>window.RK_GRAVITY=true;window.RK_HIT_FEEL=true;</script>
+<script src="chrono-fx.js?v=visible-flight-1221"></script>
 <script src="duel-motion.js"></script>
+<script src="impact-feel.js?v=1"></script>
 <script src="frost.js"></script>
 <script src="luna-wheel.js"></script>
+<style>
+#hapticBtn{font-size:11px;min-width:36px;padding:0 5px;font-weight:800}
+#hapticBtn[aria-pressed="true"]{color:#ffe9a9;border-color:#b68a54}
+#hapticBtn[aria-pressed="false"]{opacity:.65}
+#hapticBtn[hidden]{display:none!important}
+#skillCue[data-gravity=true]{top:6%;}
+</style>
+<style>
+
+#chainRead{position:absolute;z-index:6;bottom:40px;left:50%;transform:translateX(-50%);padding:6px 10px;display:flex;align-items:center;justify-content:center;gap:9px;max-width:97%;width:max-content;pointer-events:none;font-size:14px;font-weight:800;border:1px solid #a99afb99;border-radius:12px;background:linear-gradient(100deg,#191730f7,#302454f7);box-shadow:0 3px 12px #05031866;line-height:1.3;white-space:nowrap;color:#f5f2ff;font-variant-numeric:tabular-nums}
+#chainRead[hidden]{display:none}
+#chainRead em{font-size:12px;font-style:normal;font-weight:950;color:#fff3d8;padding:2px 5px;border-left:1px solid #b7acdf55}
+#chainRead[data-tier="2"]{border-color:#ba9fff}
+#chainRead[data-tier="3"]{border-color:#d4b1ff;box-shadow:0 3px 15px #8749d963}
+#chainRead[data-job="sword"][data-tier="3"]{border-color:#8af4ff;box-shadow:0 3px 15px #177c9680}
+#chainRead[data-crit="yes"]{border-color:#ffcf79}
+@media(max-width:355px){#chainRead em{font-size:11px;padding-inline:3px}}
+#chainRead strong{color:#8ff4ff;letter-spacing:-.3px}#chainRead[data-job="sword"] strong{color:#ffbc80}
+#chainRead b{color:#ffe294;padding-left:8px;border-left:1px solid #b7acdf55}
+#chainRead span{display:flex;gap:5px;align-items:center}
+#chainRead i{font-style:normal;background:#ffffff16;border-radius:6px;padding:2px 5px}
+@media(prefers-reduced-motion:no-preference){#chainRead i:last-child{animation:landHit .19s ease-out}@keyframes landHit{from{transform:translateY(4px);color:#fff0a0}}}
+@media(max-width:360px),(max-height:670px){#chainRead{bottom:35px;font-size:12px;gap:5px;padding:4px 6px}}
+
+</style>
 </head>
 <body>
 
@@ -480,6 +508,7 @@ window.SpinParticleFX = (() => {
     <div class="gold"><span class="coin">G</span> <span id="goldNum">0</span></div>
     <button id="helpBtn" class="icon-btn" aria-label="규칙 보기">?</button>
     <button id="muteBtn" class="icon-btn" aria-label="소리 켜기/끄기">🔊</button>
+    <button id="hapticBtn" class="icon-btn" aria-label="타격 진동" title="타격 진동 켜기/끄기" aria-pressed="true" hidden>진동</button>
   </header>
   <section id="stage" aria-label="전투 무대">
     <canvas id="stageCanvas"></canvas>
@@ -491,7 +520,7 @@ window.SpinParticleFX = (() => {
       <div class="top"><span class="nm">은빛 기사</span></div>
       <div id="heroBarWrap"><div id="heroBar"></div><b id="heroHpTxt">60 / 60</b></div>
     </div>
-    <div id="bossPlate">
+    <div id="chainRead" role="status" aria-atomic="true" hidden></div><div id="bossPlate">
       <div class="bp-head"><span class="skull" id="bossMark" aria-hidden="true">🌱</span><span id="bossName">이끼 슬라임</span><span id="bossLv">Lv.1</span></div>
       <div class="bp-bar"><i id="bossTrail" aria-hidden="true"></i><i id="bossBar"></i><b id="bossPct">100%</b></div>
     </div>
@@ -622,6 +651,28 @@ function store(key, val){
 /* =========================================================
    audio
    ========================================================= */
+const CombatFeedback=(()=>{
+  let on=store('rk_haptic')!=='0';
+  const buzz=typeof navigator.vibrate==='function'?navigator.vibrate.bind(navigator):null;
+  const button=$('#hapticBtn');
+  function haptic(style){
+    if(!window.RK_HIT_FEEL)return;
+    const status=ImpactFeel.haptic(style,{on,visible:!document.hidden,
+      active:!navigator.userActivation||navigator.userActivation.hasBeenActive,vibrate:buzz});
+
+  }
+  function stop(){if(buzz)try{buzz(0);}catch(e){}}
+  function show(){button.setAttribute('aria-pressed',String(on));button.textContent=on?'진동':'진동 끔';}
+  if(window.RK_HIT_FEEL){
+    button.hidden=false;
+    if(!buzz){button.disabled=true;button.title='이 브라우저는 진동을 지원하지 않습니다';button.setAttribute('aria-label',button.title);}
+    show();
+    button.onclick=()=>{on=!on;if(!on)stop();store('rk_haptic',on?'1':'0');show();};
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();});
+  }
+  return {haptic};
+})();
+
 var SFX = (function(){
   var ac = null, master = null, muted = false, noiseBuf = null;
   function ensure(){
@@ -708,6 +759,19 @@ var SFX = (function(){
       var s=['mooncut','crossblade','swordstorm','swordUltimate'].includes(key);
       if(s){noise(.12,.088,5900);tone(280,.14,'triangle',.13,760);if(key==='swordUltimate')tone(94,.26,'sine',.17,61);}
       else{tone(420,.24,'triangle',.11,770);tone(660,.21,'sine',.09,920,.058);if(key==='thunder')noise(.13,.10,2800);}
+    },
+    contactWeight:function(style){
+      if(style==='tick'||style==='guard')return;
+      var big=style==='finish'||style==='crit',strong=style==='heavy'||style==='hurt';
+      tone(big?88:strong?117:138,big?.20:.13,'sine',big?.26:strong?.19:.14,big?38:62);
+      noise(.055,big?.16:strong?.12:.075,big?2900:4200);
+      if(big)tone(154,.13,'triangle',.11,72,.039);
+    },
+    bossContact:function(profile,step,ult,crit){
+      if(!profile)return;
+      tone(profile.hz,.11,profile.tone,crit?.11:.068,profile.end);
+      if(step>1||ult)noise(.055,.045,profile.noise);
+      if(ult&&step===3)tone(profile.hz*1.48,.17,'sine',.07,profile.hz*.95,.018);
     },
     artHit:function(key,fin){
       var art=ChronoFX.skills[key], strong=fin || /Ultimate$/.test(key);
@@ -1400,7 +1464,9 @@ var STG = (function(){
     impact:null, flinch:null, guard:null, duel:null, clash:null
   };
 
-  var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  var systemMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
+  var calmPreview=new URLSearchParams(location.search).get('motion')==='calm';
+  var reducedMotion={get matches(){return systemMotion.matches||calmPreview;}};
   function now(){ return performance.now(); }
   function ms(x){ return Math.max(1, x * SPEED); }
   function praw(o){ return o ? (now() - o.t0) / o.dur : -1; }
@@ -1641,7 +1707,8 @@ var STG = (function(){
 
     var f = V.flinch;
     var recoil = f && !reducedMotion.matches ? Math.pow(1 - pp(f), 2) * f.force : 0;
-    var sx=(1-breathe*.6+recoil*.24)*pose.wide, sy=(1+breathe-recoil*.24)*pose.tall,rot=recoil*.14+pose.lean;
+    var profile=f?.profile;
+    var sx=(1-breathe*.6+recoil*(profile?.x??.24))*pose.wide, sy=(1+breathe-recoil*(profile?.y??.24))*pose.tall,rot=recoil*(profile?.r??.14)+pose.lean;
     drawSprite(img, bx, by, h, { sx:sx, sy:sy, rot:rot, filter:'none' });
     if(V.boss.flash > 0.02){
       var sil = silhouette(img, '#ffffff', V.tag + (img.campaignId?'new':'fallback'));
@@ -1812,6 +1879,10 @@ var STG = (function(){
   // Class contact geometry starts on the same frame that removes boss HP.
   function drawClassContact(o,p,k){
     var key=o.skillKey, lite=reducedMotion.matches;
+    if(key==='arcane'&&window.RK_GRAVITY){
+      ChronoFX.gravityContact(g,o.x,o.y,56*k,p,lite);
+      return;
+    }
     var critical=o.kind==='crit'||o.kind==='finish';
     var palette=ChronoFX.skills[key].hue;
     var spread=(30+18*easeOut(p))*(critical?1.25:1)*k;
@@ -1881,6 +1952,7 @@ var STG = (function(){
         g.beginPath(); g.ellipse(o.x,o.y,r*1.30,r*.69,-.5,0,TAU); g.stroke();
       }
     }
+    if(o.skillKey||o.critical)ChainImpact1221.paint(g,o,p,k,reducedMotion.matches);
     g.restore();
   }
 
@@ -1911,12 +1983,16 @@ var STG = (function(){
 
     // Contact, feet, and both sprites use the same sampled formation.
     var f=formation(),hx=f.hero.x;
-    var fp=V.flinch?pp(V.flinch):1;
+    var fp=V.flinch?Math.min(1, Math.max(0,(now()-V.flinch.t0-(V.flinch.hold||0))/V.flinch.dur)):1;
     var kick=V.flinch&&!reducedMotion.matches?Math.pow(1-fp,2)*V.flinch.force:0;
     var bx=f.boss.x-V.boss.dx+kick*Math.min(W*.062,H*.085);
     var by=f.boss.y+V.boss.dy-kick*4*k;
     g.save();
-    if(V.impact && V.impact.shake && !reducedMotion.matches){
+    var impulse=V.heroImpact&&(!V.impact||V.heroImpact.t0>V.impact.t0)?V.heroImpact:V.impact;
+    if(window.RK_HIT_FEEL&&impulse&&!reducedMotion.matches){
+      var pull=ImpactFeel.recoil(impulse.kind,now()-impulse.t0,Math.min(.96,k));
+      g.translate(pull[0],pull[1]);
+    }else if(V.impact && V.impact.shake && !reducedMotion.matches){
       var q = pp(V.impact), amp = V.impact.shake * Math.pow(1 - q, 3) * k;
       g.translate(Math.sin(q * 34) * amp, Math.sin(q * 25) * amp * .5);
     }
@@ -1930,7 +2006,7 @@ var STG = (function(){
     var deadP = V.dead ? pp(V.dead) : 0;
     if(V.dead && deadP >= 1){ V.dead = null; V.gone = true; }
 
-    var fxAnchor={hx:hx,hy:f.hero.y-heroH()*.52,bx:bx,by:by-bh*.52,w:W,h:H,heroH:heroH()};
+    var fxAnchor={hx:hx,hy:f.hero.y-heroH()*.52,bx:bx,by:by-bh*.52,w:W,h:H,heroH:heroH(),bossH:bh};
     var frostTime = reducedMotion.matches ? 0 : t;
     var frostR = Math.min(W*.267,H*.375);
     var frostY = by - bh*.51 + incDy;
@@ -2054,9 +2130,14 @@ var STG = (function(){
     if(V.impact)LunaStage.strike(g,W,H,V.impact,pp(V.impact),reducedMotion.matches);
     drawImpact(V.impact);
     drawImpact(V.guard);
+    if(window.RK_HIT_FEEL){
+      if(V.impact)ImpactFeel.ink(g,V.impact,pp(V.impact),k,reducedMotion.matches);
+      if(V.heroImpact)ImpactFeel.ink(g,V.heroImpact,pp(V.heroImpact),k,reducedMotion.matches);
+    }
     DuelMotion.clash(g,V.clash,now(),W,H,reducedMotion.matches);
     ChronoFX.front(g,fxAnchor,now(),reducedMotion.matches);
     g.restore();
+
   }
 
   function update(dt){
@@ -2137,21 +2218,46 @@ var STG = (function(){
     });
   }
 
-  async function attack(kind){
-    kind=kind||'slash';
-    var mage=S.job==='mage';
-    var ranged=mage||['fire','poison','bomb'].includes(kind);
-    var a=prepare('hero',ranged?'shot':kind==='heavy'?'heavy':'novice');
-    await waitTrack(a,a.prep);SFX.approach('hero',false);
-    await waitTrack(a,a.travel);
-    if(ranged){
-      var pos=formation();
-      var shotKind=/^(fire|poison|bomb)$/.test(kind)?kind:'dark';
-      await shoot(shotKind,pos.hero.x+heroH()*(mage?.37:.24),gy()-heroH()*(mage?.77:.52),bossX()-bossH()*.16,gy()-bossH()*.55,kind==='bomb'?235:210);
-    }else{
-      V.slash={t0:now()-ms(28),dur:ms(kind==='heavy'?258:225),color:kind==='heavy'?'#ffd29c':'#e8f9ff',heavy:kind==='heavy'};
-    }
-    timeContact('hero',false,false,ranged?'#ffb567':'#b2edff');
+  // The animation and game state share the same arrival clock. The next step
+  // cannot take HP until the travel interval, including each individual echo, ends.
+  function travelWindow(start,duration){
+    return new Promise(function(resolve){
+      var frame=0,timer=0;
+      function finish(){cancelAnimationFrame(frame);clearTimeout(timer);resolve();}
+      function check(){
+        if(now()-start>=duration)finish();
+        else frame=requestAnimationFrame(check);
+      }
+      frame=requestAnimationFrame(check);
+      // Continue safely if the browser suspends frames (e.g. inactive tabs).
+      timer=setTimeout(finish,duration+125);
+    });
+  }
+  function launchSource(type,home){
+    var f=formation(),m=ChronoFX.ranged(type),size=heroH();
+    return {x:((home?heroX():f.hero.x)+size*(m?.37:.22))/W,
+      y:(f.hero.y-size*(m?.77:.60))/H};
+  }
+  async function launchArt(key){
+    var art=ChronoFX.skills[key],lite=reducedMotion.matches;
+    var melee=!ChronoFX.ranged(art.type);
+    var duration=Math.max(lite?610:510,Math.round(art.flight*1.34*SPEED));
+    var a=prepare('hero',melee?'heavy':'shot',{prep:art.wind,travel:0});
+    if(melee)a.travel=duration/a.scale;
+    var track=ChronoFX.begin(key,SPEED,a.t,lite);
+    await waitTrack(a,art.wind);
+    SFX.release(key);if(melee)SFX.approach('hero',false);
+    var start=now();
+    ChronoFX.launch(track,start,duration,launchSource(art.type,false));
+    await travelWindow(start,duration);
+    ChronoFX.arrive(track,now());
+    timeContact('hero',/Ultimate$/.test(key),false,art.hue);
+  }
+  async function attack(kind,key){
+    var common=kind==='fire'?(key==='firestorm'?'firestorm':'fire'):
+      kind==='poison'?'poison':kind==='bomb'?'bomb':kind==='gem'?'gem':
+      kind==='shield'?'shield':S.job==='mage'?'dark':kind==='heavy'?'heavy':'basic';
+    await launchArt(common);
   }
 
   var api = {
@@ -2170,7 +2276,7 @@ var STG = (function(){
       V.incoming = { t0: now(), dur: ms(640) };
       V.dead = null; V.gone = false; V.swing = null; V.slash = null; V.ring = null;
       V.aura = null; V.barrier = null; V.boss.lunge = null;
-      V.impact = null; V.flinch = null; V.guard = null;
+      V.impact = null; V.heroImpact=null; V.flinch = null; V.guard = null;
       V.proj.length = 0; V.parts.length = 0; V.coins.length = 0;
       V.boss.dx = 0; V.boss.dy = 0; V.boss.flash = 0; V.hero.hurt = 0;
       el.classList.remove('incoming'); void el.offsetWidth; el.classList.add('incoming');
@@ -2188,30 +2294,19 @@ var STG = (function(){
     setStatus: function(list){ V.statuses = list || []; V.burn = 0; V.poison = 0; },
     setDots: function(burn, poison){ V.burn = burn || 0; V.poison = poison || 0; },
     attack: attack,
-    artAttack:async function(key){
-      var art=ChronoFX.skills[key],lite=reducedMotion.matches,melee=/^(sword|cross|storm|gate)$/.test(art.type);
-      var time=art.wind+art.flight;
-      var prep=melee?Math.round(time*.35):Math.round(art.wind*.27);
-      var travel=melee?time-prep:Math.round(art.wind*.67);
-      var a=prepare('hero',melee?'heavy':'shot',{prep:prep,travel:travel});
-      ChronoFX.begin(key,SPEED,now(),lite);
-      // Spell charge and approach share a clock; the HP boundary is the release + travel.
-      var foot=melee?waitTrack(a,prep).then(function(){SFX.approach('hero',false);}):Promise.resolve();
-      await waitTrack(a,art.wind);SFX.release(key);
-      await waitTrack(a,art.flight);
-      await foot;
-      timeContact('hero',/Ultimate$/.test(key),false,art.hue);
-    },
-    sendEcho:function(key,delay){
-      if(S.job==='mage')ChronoFX.sendEcho(now(),ms(delay),ChronoFX.skills[key].hue,ChronoFX.skills[key].type);
-    },
-    artEcho: function(color){
-      if(!reducedMotion.matches)ChronoFX.extra(now(),SPEED,color);
-      timeContact('hero',false,false,color);
+    artAttack:launchArt,
+    followUp:async function(key){
+      var art=ChronoFX.skills[key],start=now(),lite=reducedMotion.matches;
+      var duration=Math.max(lite?480:415,Math.round(art.flight*(/Ultimate$/.test(key)?1.04:.90)*SPEED));
+      SFX.release(key);
+      ChronoFX.sendEcho(start,duration,art.hue,art.type,launchSource(art.type,true));
+      await travelWindow(start,duration);
+      if(!lite)ChronoFX.extra(now(),SPEED,art.hue);
+      timeContact('hero',false,false,art.hue);
     },
 
-    contact: function(kind, color, style, skillKey){
-      var hasArt=!!skillKey;
+    contact: function(kind, color, style, skillKey, meta){
+      var hasArt=!!skillKey;meta=meta||{};
       var k = H / 210, b = bossX(), by = gy(), h = bossH();
       var tiny = style === 'tick';
       var strong = style === 'heavy', huge = style === 'crit' || style === 'finish';
@@ -2221,11 +2316,13 @@ var STG = (function(){
       if(hold && (kind === 'slash' || kind === 'heavy') && V.swing){
         V.swing.holdAt = now(); V.swing.holdMs = hold;
       }
-      var time = now();
-      V.boss.flash = lite ? 0 : huge ? .7 : strong ? .49 : tiny ? .11 : .32;
-      V.flinch = {t0:time,dur:ms(huge ? 395 : strong ? 340 : 245),force:huge ? 1.37 : strong ? 1 : tiny ? .18 : .58};
-      V.impact = {t0:time,dur:ms(huge ? 410 : strong ? 320 : 250),kind:style,color:color,x:x,y:y,skillKey:skillKey,
-                  shake:huge ? 7 : strong ? 5 : tiny ? 0 : 2,reach:huge ? 57 : strong ? 42 : tiny ? 17 : 28};
+      var time = now(), feel=window.RK_HIT_FEEL?ImpactFeel.profiles[style]:null;
+      if(feel&&!tiny)CombatFeedback.haptic(style);
+      V.boss.flash = lite ? 0 : feel ? feel.flash : huge ? .7 : strong ? .49 : tiny ? .11 : .32;
+      V.flinch = {t0:time,dur:ms(huge ? 395 : strong ? 340 : 245),hold:feel&&!lite?hold:0,force:feel?feel.flinch:huge ? 1.37 : strong ? 1 : tiny ? .18 : .58};
+      V.flinch.profile=meta.profile;
+      V.impact = {t0:time,dur:ms(huge ? 410 : strong ? 320 : 250),kind:style,color:color,x:x,y:y,skillKey:skillKey,streak:meta.streak,critical:meta.critical,
+                  shake:huge ? 7 : strong ? 5 : tiny ? 0 : 2,reach:feel?feel.reach:huge ? 57 : strong ? 42 : tiny ? 17 : 28};
       if(!lite){
         burst(x,y,color,huge ? '#fff2c6' : '#fff',hasArt ? (huge ? 17 : 13) : huge ? 27 : strong ? 20 : tiny ? 5 : 13,huge ? 1.55 : strong ? 1.22 : .9);
         if(!tiny) spark(x,y, color,huge ? 12 : strong ? 8 : 5);
@@ -2233,6 +2330,7 @@ var STG = (function(){
       return hold;
     },
     guardContact: function(partial){
+      if(!partial)CombatFeedback.haptic('guard');
       var hx = heroX(), by = gy(), hh = heroH(), k = H / 210;
       V.guard = {t0:now(),dur:ms(390),kind:'guard',x:hx+17*k,y:by-hh*.48};
       if(!partial) V.hero.hurt = 0;
@@ -2257,6 +2355,10 @@ var STG = (function(){
         burst(hx + 20 * k, by - hh * 0.5, '#8fc9ff', '#ffffff', 16, 0.9);
       } else {
         V.hero.hurt = 1;
+        if(window.RK_HIT_FEEL&&n>0){
+          CombatFeedback.haptic('hurt');SFX.contactWeight('hurt');
+          V.heroImpact={kind:'hurt',t0:now(),dur:275,x:hx+4*k,y:by-hh*.50,color:'#ff6e85',reach:43};
+        }
         burst(hx + 4 * k, by - hh * 0.5, '#ff5a6e', '#ffd0d6', 20, 1);
       }
     },
@@ -2505,6 +2607,7 @@ function callSkill(name,line,key){
   clearTimeout(cueTimer);
   e.firstElementChild.textContent=name;
   e.lastElementChild.textContent=line||'';
+  e.dataset.gravity='true';
   e.style.setProperty('--skillhue',ChronoFX.skills[key]?.hue||'#ffd292');
   e.hidden=false;
   cueTimer=setTimeout(function(){e.hidden=true;},Math.max(540,1420*SPEED));
@@ -2530,6 +2633,7 @@ async function asyncImpact(wait){
 async function castUltimate(){
   if(S.phase!=='idle'||!JOB_SKILLS[S.job]||S.ult<100)return;
   S.phase='resolving';S.ult=0;S.usingUlt=true;renderHud();
+  clearSeries();
   var mage=S.job==='mage',name=mage?'별의 종말':'월광천참',key=mage?'mageUltimate':'swordUltimate';
   var sequence=mage?[90,115,175]:[85,115,175];
   callSkill(name,mage?'궁극기 · 별자리 붕괴':'궁극기 · 삼격 연참',key);
@@ -2537,9 +2641,9 @@ async function castUltimate(){
   try{
     await STG.artAttack(key);
     var total=0;
-    var cutoffs=[0,200,220];
+    
     for(var i=0;i<sequence.length&&S.enemy.hp>0;i++){
-      if(i){STG.sendEcho(key,cutoffs[i]);await sleep(cutoffs[i]);STG.artEcho(ChronoFX.skills[key].hue);}
+      if(i)await STG.followUp(key);
       var power=Math.round(sequence[i]*(1+(S.round-1)*.055));
       total+=Math.min(S.enemy.hp,power);
       var hold=skillHit(power,key,i===2?'마무리 일격':'연격 '+(i+1)+'/3',{ult:true,part:i,silent:i===1});
@@ -2565,6 +2669,7 @@ function renderHud(){
   spinSub.textContent = S.spins + '회';
   spinBtn.disabled = !(S.phase === 'idle' && S.spins > 0);
   $('#app').dataset.phase=S.phase;
+
  var lock=$('#guardLock'); lock.disabled=S.phase!=='idle'||!S.guardFree;
  lock.setAttribute('aria-pressed',String(!!S.guardArmed));
  lock.textContent=S.guardFree?(S.guardArmed?'🛡️ 방패 예약됨':'🛡️ 방패 고정'):(S.phase==='start'?'🛡️ 방패 고정':'🛡️ 사용함');
@@ -2765,12 +2870,36 @@ var RuneFX = (function(){
   return {play:play};
 })();
 
+
+var impactSeries=[];
+function clearSeries(){impactSeries=[];$('#chainRead').hidden=true;}
+function recordSeries(removed,options,critical){
+ const el=$('#chainRead');
+ impactSeries.push(removed);
+ el.dataset.job=S.job;
+ el.dataset.tier=String(ChainImpact1221.streak(options.part));
+ el.dataset.crit=critical?"yes":"no";
+ const count=document.createElement('strong'),line=document.createElement('span'),total=document.createElement('b');
+ count.textContent=impactSeries.length+'타';
+ for(const n of impactSeries){
+  if(line.childNodes.length)line.append('+');
+  const badge=document.createElement('i');badge.textContent=fmt(n);line.append(badge);
+ }
+ total.textContent='피해 '+fmt(impactSeries.reduce((a,b)=>a+b,0));
+ const marker=document.createElement('em');
+ marker.textContent=options.ult?'궁극기':critical?'치명타':impactSeries.length>=2?'연격':'';
+ el.replaceChildren(count,line,total,...(marker.textContent?[marker]:[]));el.hidden=false;
+}
 function hitEnemy(amount, color, sub, big, effect, skillKey, options){
   options=options||{};
   var classArt=!!ChronoFX.skills[skillKey];
   try { if(!classArt)window.SpinParticleFX.play(effect, color, big); } catch(e) { console.warn('Particle FX',e); }
   amount = Math.max(1, Math.round(amount));
   var removed = Math.min(S.enemy.hp, amount);
+  if(removed>0 && Number.isInteger(options.part)){
+    if(options.part===0)clearSeries();
+    recordSeries(removed,options,big&&!options.ult);
+  }
   S.enemy.hp = Math.max(0, S.enemy.hp - amount);
   S.dealt += amount;
   if(JOB_SKILLS[S.job] && !S.usingUlt && !options.noCharge) S.ult=Math.min(100,(S.ult||0)+20);
@@ -2781,20 +2910,23 @@ function hitEnemy(amount, color, sub, big, effect, skillKey, options){
     var style = S.enemy.hp === 0 ? 'finish' : big ? 'crit'
                 : isTick ? 'tick' : /^(heavy|blast|fire|block)$/.test(effect) ? 'heavy' : 'normal';
     var activeColor = (style === 'finish' || style === 'crit') ? '#ffcf79' : color || '#ff7fb0';
-    hold = STG.contact(effect, activeColor, style, classArt ? skillKey : null);
+    var profile=ChainImpact1221.boss(S.round),step=ChainImpact1221.streak(options.part);
+    hold = STG.contact(effect, activeColor, style, classArt ? skillKey : null,{profile:profile,streak:step,critical:big&&!options.ult});
+    if(removed>0&&!isTick&&(!options.silent||options.ult))SFX.bossContact(profile,step,options.ult,big&&!options.ult);
     if(!options.silent){
+      if(window.RK_HIT_FEEL)SFX.contactWeight(style);
       if(classArt)SFX.artHit(skillKey,style==='finish'||options.ult);
       else SFX.impact(style);
     }
     popup('-' + fmt(removed), activeColor,
-      classArt ? (style==='finish'?'마무리':style==='crit'?'치명타 · '+(sub||'명중'):sub||'명중') : style === 'finish' ? (big ? '치명타 · 마무리' : '마무리') : style === 'crit' ? '치명타' : sub || '',
+      classArt ? (options.ult?'궁극기 · '+(sub||'명중'):style==='finish'?'마무리':style==='crit'?'치명타 · '+(sub||'명중'):sub||'명중') : style === 'finish' ? (big ? '치명타 · 마무리' : '마무리') : style === 'crit' ? '치명타' : sub || '',
       { crit:style==='finish'||style==='crit', px:classArt?.78:.74,
         py:classArt?.53-(options.part||0)*.088:(style==='finish'?.44:.52) });
   }else{
     hitEnemyFx(amount, color, sub, big);
   }
   if(effect&&!classArt) RuneFX.play(effect,'boss',visualSkill(skillKey));
-  if(!classArt&&(big || /^(heavy|blast|fire)$/.test(effect))) shake(true);
+  if(!window.RK_HIT_FEEL&&!classArt&&(big || /^(heavy|blast|fire)$/.test(effect))) shake(true);
   if(S.round === 1){
     var label = S.enemy.hp === 0 ? '마무리' : big ? '치명타' :
       sub === '🔥 화상' ? '화상' : effect === 'poison' ? '독' : '명중';
@@ -2843,7 +2975,7 @@ function dealDamage(base, kind, skillKey){
   if(mult > 1){SFX.mult();if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches)shake(false);}
   renderStats();
   if(isSword||isMage)return classAttack(skillKey,total,fracture,resonance);
-  return STG.attack(kind || 'slash').then(function(){
+  return STG.attack(kind || 'slash',skillKey).then(function(){
     var art=visualSkill(skillKey);
     var hold = hitEnemy(total, mult > 1 ? '#ffd24a' : art ? art[0] : kind === 'fire' ? '#ffae65' : '#ff6b9d',
       bits.join(' '), mult > 1 || total >= 100, kind === 'bomb' ? 'blast' : (kind || 'slash'),skillKey);
@@ -2864,7 +2996,7 @@ async function classAttack(key,damage,fracture,resonance){
   if(resonance)pieces.push(Math.round(damage*.20));
   var dealt=0;
   for(var i=0;i<pieces.length&&S.enemy.hp>0;i++){
-    if(i){STG.sendEcho(key,125);await sleep(125);STG.artEcho(ChronoFX.skills[key].hue);}
+    if(i)await STG.followUp(key);
     dealt+=Math.min(pieces[i],S.enemy.hp);
     var h=skillHit(pieces[i],key,i?'연격':d.name,{noCharge:i>0,part:i,silent:false});
     await asyncImpact(h);
@@ -2961,7 +3093,7 @@ function resolveEffect(idx, depth){
     log('🛡️ 보호막 +' + d.shield + ' (지금 ' + S.shield + ')');
     renderEnemy(); renderStats();
     if(S.relics.indexOf('shieldbash') >= 0){
-      return STG.attack('heavy').then(function(){hitEnemy(d.shield,'#8fc9ff','방패 강타',false,'block');return sleep(75);}).then(function(){return STG.returnHome('hero');});
+      return STG.attack('shield').then(function(){hitEnemy(d.shield,'#8fc9ff','방패 강타',false,'block');return sleep(75);}).then(function(){return STG.returnHome('hero');});
     }
     return sleep(260);
   }
@@ -2974,8 +3106,11 @@ function resolveEffect(idx, depth){
     if(dm > 0){
       var total = Math.round(dm * S.mult * comboMult());
       S.mult = 1; S.combo = Math.min(S.combo + 1, 15);
-      hitEnemy(total, '#4de3e3', '💎', false, 'gem');
-      renderStats();
+      return STG.attack('gem').then(function(){
+        hitEnemy(total, '#4de3e3', '💎', false, 'gem');
+        renderStats();
+        return STG.returnHome('hero');
+      });
     } else {
       RuneFX.play('miss','hero');
       popup('0', '#4de3e3', '골드가 부족…', { px: 0.32, py: 0.5 });
@@ -3070,6 +3205,7 @@ function bossFor(round){
 }
 
 function startRound(){
+  clearSeries();
   selectedWedge=null;
   putRecap(null);
   var b = bossFor(S.round);
@@ -3127,6 +3263,7 @@ function putRecap(chip, rows){
 function doSpin(){
   if(S.phase !== 'idle' || S.spins <= 0) return Promise.resolve();
   S.phase = 'spinning';
+  clearSeries();
   putRecap(null);
   SFX.unlock();
   S.spins -= 1;
