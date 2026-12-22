@@ -461,7 +461,7 @@ window.SpinParticleFX = (() => {
 <link rel="preload" as="image" href="assets/npc_santa.png">
 <link rel="stylesheet" href="luna.css?v=spin-recap-1219">
 <script src="luna-stage.js"></script>
-<script src="chain-impact1221.js?v=1221-prod"></script>
+<script src="chain-impact-1222.js?v=1222"></script>
 <script>window.RK_GRAVITY=true;window.RK_HIT_FEEL=true;</script>
 <script src="chrono-fx.js?v=visible-flight-1221"></script>
 <script src="duel-motion.js"></script>
@@ -655,10 +655,11 @@ const CombatFeedback=(()=>{
   let on=store('rk_haptic')!=='0';
   const buzz=typeof navigator.vibrate==='function'?navigator.vibrate.bind(navigator):null;
   const button=$('#hapticBtn');
-  function haptic(style){
+  function haptic(style,override){
     if(!window.RK_HIT_FEEL)return;
     const status=ImpactFeel.haptic(style,{on,visible:!document.hidden,
-      active:!navigator.userActivation||navigator.userActivation.hasBeenActive,vibrate:buzz});
+      active:!navigator.userActivation||navigator.userActivation.hasBeenActive,
+      vibrate:buzz&&override?()=>buzz(override):buzz});
 
   }
   function stop(){if(buzz)try{buzz(0);}catch(e){}}
@@ -1952,7 +1953,7 @@ var STG = (function(){
         g.beginPath(); g.ellipse(o.x,o.y,r*1.30,r*.69,-.5,0,TAU); g.stroke();
       }
     }
-    if(o.skillKey||o.critical)ChainImpact1221.paint(g,o,p,k,reducedMotion.matches);
+    if(o.skillKey||o.critical||o.fracture)ChainImpact1221.paint(g,o,p,k,reducedMotion.matches);
     g.restore();
   }
 
@@ -2317,11 +2318,11 @@ var STG = (function(){
         V.swing.holdAt = now(); V.swing.holdMs = hold;
       }
       var time = now(), feel=window.RK_HIT_FEEL?ImpactFeel.profiles[style]:null;
-      if(feel&&!tiny)CombatFeedback.haptic(style);
+      if(feel&&!tiny)CombatFeedback.haptic(style,lite?null:meta.buzz);
       V.boss.flash = lite ? 0 : feel ? feel.flash : huge ? .7 : strong ? .49 : tiny ? .11 : .32;
       V.flinch = {t0:time,dur:ms(huge ? 395 : strong ? 340 : 245),hold:feel&&!lite?hold:0,force:feel?feel.flinch:huge ? 1.37 : strong ? 1 : tiny ? .18 : .58};
       V.flinch.profile=meta.profile;
-      V.impact = {t0:time,dur:ms(huge ? 410 : strong ? 320 : 250),kind:style,color:color,x:x,y:y,skillKey:skillKey,streak:meta.streak,critical:meta.critical,
+      V.impact = {t0:time,dur:ms(huge ? 410 : strong ? 320 : 250),kind:style,color:color,x:x,y:y,skillKey:skillKey,streak:meta.streak,critical:meta.critical,fracture:meta.fracture,
                   shake:huge ? 7 : strong ? 5 : tiny ? 0 : 2,reach:feel?feel.reach:huge ? 57 : strong ? 42 : tiny ? 17 : 28};
       if(!lite){
         burst(x,y,color,huge ? '#fff2c6' : '#fff',hasArt ? (huge ? 17 : 13) : huge ? 27 : strong ? 20 : tiny ? 5 : 13,huge ? 1.55 : strong ? 1.22 : .9);
@@ -2911,8 +2912,10 @@ function hitEnemy(amount, color, sub, big, effect, skillKey, options){
                 : isTick ? 'tick' : /^(heavy|blast|fire|block)$/.test(effect) ? 'heavy' : 'normal';
     var activeColor = (style === 'finish' || style === 'crit') ? '#ffcf79' : color || '#ff7fb0';
     var profile=ChainImpact1221.boss(S.round),step=ChainImpact1221.streak(options.part);
-    hold = STG.contact(effect, activeColor, style, classArt ? skillKey : null,{profile:profile,streak:step,critical:big&&!options.ult});
+    hold = STG.contact(effect, activeColor, style, classArt ? skillKey : null,{profile:profile,streak:step,critical:big&&!options.ult,fracture:options.fracture,
+      buzz:removed>0&&!isTick&&(!options.silent||options.ult)?(options.ult?(step===1?[20,16,28]:18):options.fracture?[16,22,24]:big?22:step>=2?12:null):null});
     if(removed>0&&!isTick&&(!options.silent||options.ult))SFX.bossContact(profile,step,options.ult,big&&!options.ult);
+
     if(!options.silent){
       if(window.RK_HIT_FEEL)SFX.contactWeight(style);
       if(classArt)SFX.artHit(skillKey,style==='finish'||options.ult);
@@ -2998,7 +3001,7 @@ async function classAttack(key,damage,fracture,resonance){
   for(var i=0;i<pieces.length&&S.enemy.hp>0;i++){
     if(i)await STG.followUp(key);
     dealt+=Math.min(pieces[i],S.enemy.hp);
-    var h=skillHit(pieces[i],key,i?'연격':d.name,{noCharge:i>0,part:i,silent:false});
+    var h=skillHit(pieces[i],key,i?'연격':fracture?'균열 파쇄':d.name,{noCharge:i>0,part:i,silent:false,fracture:fracture&&i===0});
     await asyncImpact(h);
   }
   if(key==='crossblade'&&S.enemy.hp>0)S.fracture=true;
