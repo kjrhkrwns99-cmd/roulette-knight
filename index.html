@@ -85,6 +85,7 @@ button{font-family:inherit;cursor:pointer;touch-action:manipulation}
 @keyframes cardIn{0%{transform:scale(.94);opacity:.4}60%{transform:scale(1.012);opacity:1}100%{transform:scale(1);opacity:1}}
 
 #bossPlate{position:absolute;left:50%;top:7px;transform:translateX(-50%);width:70%;max-width:330px;pointer-events:none}
+#bossGuard1225{display:block;font-size:10px;text-align:center;margin:4px auto 0;padding:2px 8px;border:1px solid #659dbd;background:rgba(8,27,45,.88);color:#b9e9ff;border-radius:999px;width:max-content;max-width:100%;font-weight:900;line-height:1.15}#bossGuard1225[hidden]{display:none}#bossGuard1225.broken{color:#fff0b0;border-color:#e8bd76;background:rgba(71,35,17,.92)}
 #bossPlate .bp-head{display:flex;align-items:center;justify-content:center;gap:5px;margin-bottom:3px}
 #bossPlate .skull{font-size:11px;filter:drop-shadow(0 0 4px rgba(255,60,90,.9))}
 #bossPlate #bossName{font-size:11.5px;font-weight:900;letter-spacing:-.01em;color:#fff;text-shadow:0 2px 5px rgba(0,0,0,.95),0 0 10px rgba(255,60,110,.5)}
@@ -462,6 +463,8 @@ window.SpinParticleFX = (() => {
 <link rel="stylesheet" href="luna.css?v=spin-recap-1219">
 <script src="luna-stage.js"></script>
 <script src="chain-impact-1222.js?v=1222"></script>
+<script src="boss-guard-1225.js"></script>
+<script src="pixelfx-1225/atlas.js"></script>
 <script>window.RK_GRAVITY=true;window.RK_HIT_FEEL=true;</script>
 <script src="chrono-fx.js?v=visible-flight-1221"></script>
 <script src="duel-motion.js"></script>
@@ -522,7 +525,7 @@ window.SpinParticleFX = (() => {
     </div>
     <div id="chainRead" role="status" aria-atomic="true" hidden></div><div id="bossPlate">
       <div class="bp-head"><span class="skull" id="bossMark" aria-hidden="true">🌱</span><span id="bossName">이끼 슬라임</span><span id="bossLv">Lv.1</span></div>
-      <div class="bp-bar"><i id="bossTrail" aria-hidden="true"></i><i id="bossBar"></i><b id="bossPct">100%</b></div>
+      <div class="bp-bar"><i id="bossTrail" aria-hidden="true"></i><i id="bossBar"></i><b id="bossPct">100%</b></div><div id="bossGuard1225" hidden></div>
     </div>
   </section>
 
@@ -1954,6 +1957,10 @@ var STG = (function(){
       }
     }
     if(o.skillKey||o.critical||o.fracture)ChainImpact1221.paint(g,o,p,k,reducedMotion.matches);
+    if(!reducedMotion.matches&&window.GamePixelFX1225){
+      if(o.skillKey&&/^(thunder|mageUltimate)$/.test(o.skillKey))GamePixelFX1225.paint(g,'volt',p,o.x,o.y,93*k,.83);
+      else if(o.critical||o.kind==='crit'||o.kind==='finish')GamePixelFX1225.paint(g,'guardburst',p,o.x,o.y,91*k,.85);
+    }
     g.restore();
   }
 
@@ -2027,6 +2034,12 @@ var STG = (function(){
 
     // boss
     if(!V.gone) drawBoss(t,incA,deadP,bx,by+incDy,f.boss);
+    if(S&&S.enemy&&!V.gone&&S.enemy.hp>0){
+      var q=V.shatter?praw(V.shatter):-1;
+      if(q>1){V.shatter=null;q=-1;}
+      BossGuard1225.paint(g,bx,by-bh*.49+incDy,Math.min(bh*.48,W*.175),S.enemy.guard||0,S.enemy.guardMax||0,q,reducedMotion.matches);
+
+    }
 
     if(frostReady) FrostSigil.orbit(g,bx,frostY,frostR,frostTime);
     if(!reducedMotion.matches && V.clash && V.clash.frost) {
@@ -2137,6 +2150,12 @@ var STG = (function(){
     }
     DuelMotion.clash(g,V.clash,now(),W,H,reducedMotion.matches);
     ChronoFX.front(g,fxAnchor,now(),reducedMotion.matches);
+    // Shield fracture's gold starburst belongs above the old ring, not under the sword.
+    if(V.shatter&&!reducedMotion.matches&&window.GamePixelFX1225){
+      var shatterPhase=praw(V.shatter);
+      if(shatterPhase>=0&&shatterPhase<.92)
+        GamePixelFX1225.paint(g,'guardburst',shatterPhase<.32?shatterPhase*.40:.128+(shatterPhase-.32)*1.40,bx,by-bh*.49+incDy,Math.min(W*.46,bh*1.30),.98);
+    }
     g.restore();
 
   }
@@ -2277,7 +2296,7 @@ var STG = (function(){
       V.incoming = { t0: now(), dur: ms(640) };
       V.dead = null; V.gone = false; V.swing = null; V.slash = null; V.ring = null;
       V.aura = null; V.barrier = null; V.boss.lunge = null;
-      V.impact = null; V.heroImpact=null; V.flinch = null; V.guard = null;
+      V.impact = null; V.heroImpact=null; V.flinch = null; V.guard = null; V.shatter=null;
       V.proj.length = 0; V.parts.length = 0; V.coins.length = 0;
       V.boss.dx = 0; V.boss.dy = 0; V.boss.flash = 0; V.hero.hurt = 0;
       el.classList.remove('incoming'); void el.offsetWidth; el.classList.add('incoming');
@@ -2646,8 +2665,9 @@ async function castUltimate(){
     for(var i=0;i<sequence.length&&S.enemy.hp>0;i++){
       if(i)await STG.followUp(key);
       var power=Math.round(sequence[i]*(1+(S.round-1)*.055));
-      total+=Math.min(S.enemy.hp,power);
+      var hpBefore=S.enemy.hp;
       var hold=skillHit(power,key,i===2?'마무리 일격':'연격 '+(i+1)+'/3',{ult:true,part:i,silent:i===1});
+      total+=hpBefore-S.enemy.hp;
       await asyncImpact(hold);
     }
     log(name+' · '+fmt(total)+' 피해','big');
@@ -2694,6 +2714,10 @@ function renderEnemy(){
   $('#bossName').textContent = e.name;
   $('#bossMark').textContent = S.round%5===0 ? '♛' : '◆';
   $('#bossLv').textContent = 'Lv.' + (e.lv || 50);
+  var guardEl=$('#bossGuard1225');
+  guardEl.hidden=!(e.guardMax>0&&e.hp>0&&S.phase!=='start');
+  guardEl.classList.toggle('broken',!!e.guardBroken);
+  guardEl.textContent=e.guardBroken?'◆ 방어막 파쇄 · 직접 피해':('◇ 보스 방어막 '+fmt(e.guard||0)+' / '+fmt(e.guardMax||0));
   var parts = [];
   if(S.poison > 0) parts.push({ t: '☠️ 독 ' + S.poison, c: '#8ff0a4' });
   if(S.burn > 0) parts.push({ t: '🔥 화상 ' + S.burn, c: '#ffb066' });
@@ -2763,6 +2787,7 @@ function renderSideInfo(){
    var charge=S.spins-(S.phase==='idle'?1:0);
    $('#intent').textContent='빙결 파동 · 피해 '+fmt(p.dmg)+(charge>1?' · 스핀 추가 −1':charge===1?' · 스핀 −1 가능':'');
  }
+  if(p&&S.enemy.guard>0)$('#intent').textContent+=' · 공격으로 방어막 제거';
   var nb = bossFor(S.round + 1);
   document.getElementById('siNext').textContent = nb.name;
   document.getElementById('siWheel').textContent = S.wheel.length + ' / ' + S.relics.length;
@@ -2896,12 +2921,16 @@ function hitEnemy(amount, color, sub, big, effect, skillKey, options){
   var classArt=!!ChronoFX.skills[skillKey];
   try { if(!classArt)window.SpinParticleFX.play(effect, color, big); } catch(e) { console.warn('Particle FX',e); }
   amount = Math.max(1, Math.round(amount));
-  var removed = Math.min(S.enemy.hp, amount);
+  var result=BossGuard1225.hit(S.enemy.hp,S.enemy.guard,amount);
+  var removed=result.damage;
+  S.enemy.guard=result.shield;
+  if(result.broken){STG.V.shatter={t0:performance.now(),dur:Math.max(520,800*SPEED)};S.enemy.guardBroken=true;}
+
   if(removed>0 && Number.isInteger(options.part)){
     if(options.part===0)clearSeries();
     recordSeries(removed,options,big&&!options.ult);
   }
-  S.enemy.hp = Math.max(0, S.enemy.hp - amount);
+  S.enemy.hp=result.hp;
   S.dealt += amount;
   if(JOB_SKILLS[S.job] && !S.usingUlt && !options.noCharge) S.ult=Math.min(100,(S.ult||0)+20);
   renderUltimate();
@@ -2921,12 +2950,16 @@ function hitEnemy(amount, color, sub, big, effect, skillKey, options){
       if(classArt)SFX.artHit(skillKey,style==='finish'||options.ult);
       else SFX.impact(style);
     }
-    popup('-' + fmt(removed), activeColor,
+    popup(removed?'-' + fmt(removed):'방어막 −'+fmt(result.absorbed), activeColor,
       classArt ? (options.ult?'궁극기 · '+(sub||'명중'):style==='finish'?'마무리':style==='crit'?'치명타 · '+(sub||'명중'):sub||'명중') : style === 'finish' ? (big ? '치명타 · 마무리' : '마무리') : style === 'crit' ? '치명타' : sub || '',
       { crit:style==='finish'||style==='crit', px:classArt?.78:.74,
         py:classArt?.53-(options.part||0)*.088:(style==='finish'?.44:.52) });
   }else{
     hitEnemyFx(amount, color, sub, big);
+  }
+  if(result.broken){
+    popup('GUARD BREAK','#fff0b0','보스 방어막 파쇄 · '+fmt(result.absorbed),{big:true,crit:true,px:.70,py:.31,rot:-3});
+    log('◆ 방어막 파쇄! 이후 피해 전량 명중','big');
   }
   if(effect&&!classArt) RuneFX.play(effect,'boss',visualSkill(skillKey));
   if(!window.RK_HIT_FEEL&&!classArt&&(big || /^(heavy|blast|fire)$/.test(effect))) shake(true);
@@ -3000,8 +3033,9 @@ async function classAttack(key,damage,fracture,resonance){
   var dealt=0;
   for(var i=0;i<pieces.length&&S.enemy.hp>0;i++){
     if(i)await STG.followUp(key);
-    dealt+=Math.min(pieces[i],S.enemy.hp);
+    var hpBefore=S.enemy.hp;
     var h=skillHit(pieces[i],key,i?'연격':fracture?'균열 파쇄':d.name,{noCharge:i>0,part:i,silent:false,fracture:fracture&&i===0});
+    dealt+=hpBefore-S.enemy.hp;
     await asyncImpact(h);
   }
   if(key==='crossblade'&&S.enemy.hp>0)S.fracture=true;
@@ -3212,7 +3246,8 @@ function startRound(){
   selectedWedge=null;
   putRecap(null);
   var b = bossFor(S.round);
-  S.enemy = { name:b.name, lv:b.lv, img:b.img, fx:b.fx, hp:b.hp, maxHp:b.hp, atk:b.atk }; S.bossTurns=0;
+  var guard=BossGuard1225.capacity(S.round,b.hp);
+  S.enemy = { name:b.name, lv:b.lv, img:b.img, fx:b.fx, hp:b.hp, maxHp:b.hp, atk:b.atk,guard:guard,guardMax:guard,guardBroken:false }; S.bossTurns=0;
   S.spins = S.maxSpins + (S.round <= 5 ? 2 : 0);
   S.guardFree=true;S.guardArmed=false;S.history=[];
   S.mult = 1;
@@ -3237,12 +3272,13 @@ function startRound(){
 
 // Only use already resolved combat values; this changes neither payouts nor the RNG.
 function spinView(){
-  return {hp:S.enemy.hp,gold:S.gold,spins:S.spins,shield:S.shield,
+  return {hp:S.enemy.hp,bossGuard:S.enemy.guard||0,gold:S.gold,spins:S.spins,shield:S.shield,
     poison:S.poison,burn:S.burn,mult:S.mult,combo:S.combo,fracture:S.fracture,runes:S.runeCount};
 }
 function recapChange(before, chip){
   var a=spinView(), rows=[];
   if(a.hp<before.hp)rows.push('피해 '+fmt(before.hp-a.hp));
+  if(a.bossGuard<before.bossGuard)rows.push((a.bossGuard===0?'방어막 파쇄 ':'방어막 −')+fmt(before.bossGuard-a.bossGuard));
   if(a.gold>before.gold)rows.push('+'+fmt(a.gold-before.gold)+'G');
   if(a.shield>before.shield)rows.push('보호막 +'+fmt(a.shield-before.shield));
   if(a.spins>before.spins)rows.push('스핀 +'+fmt(a.spins-before.spins));
@@ -3791,6 +3827,7 @@ function showHelp(){
       '<p>🎡 멈춘 칸의 효과가 발동한다. 피해·골드·재회전·배수·독·방패.</p>' +
       '<p>✖️ <b>배수 칸</b>은 다음 타격에 곱해지고 <b>중첩</b>된다.</p>' +
       '<p>💣 <b>양옆 폭탄</b>은 인접한 두 칸 효과를 한 번에 터뜨린다.</p>' +
+      '<p>◇ R10부터 5라운드마다 보스가 체력의 8%만큼 방어막을 가진다. 한 번 파쇄하면 그 전투에서는 다시 생기지 않는다.</p>' +
       '<p>🛒 클리어 후 상점에서 칸을 사서 <b>내 판을 개조</b>한다. 최대 12칸.</p>' +
       '<p>🏅 유물은 최대 5개, 계속 효과가 붙는다.</p>' +
       '<p>💀 스핀이 다 떨어지거나 체력이 0이 되면 패배.</p>' +
